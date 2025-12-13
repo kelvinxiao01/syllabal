@@ -3,6 +3,7 @@ import logging
 from dotenv import load_dotenv
 from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
+from livekit.agents.voice import room_io
 from livekit.plugins import anam, deepgram, cartesia, openai, silero, noise_cancellation
 
 # Load environment variables
@@ -86,12 +87,16 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
             voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
             language="en",
         ),
+            # Performance optimizations
+            preemptive_generation=True,  # Start generating responses early for lower latency
             # Conversation settings
             allow_interruptions=True,  # Allow natural conversation flow
             min_endpointing_delay=0.8,  # Wait a bit before responding
             max_endpointing_delay=2.0,  # Don't wait too long
         )
         logger.info("✅ AgentSession created successfully")
+        logger.info("🎧 Noise cancellation: BVC enabled")
+        logger.info("⚡ Preemptive generation: enabled")
 
         logger.info("👤 Creating Anam AvatarSession...")
         avatar = anam.AvatarSession(
@@ -110,6 +115,11 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         await session.start(
             agent=agent,
             room=ctx.room,
+            room_options=room_io.RoomOptions(
+                audio_input=room_io.AudioInputOptions(
+                    noise_cancellation=noise_cancellation.BVC(),
+                ),
+            ),
         )
         logger.info("✅ Agent session started successfully!")
         logger.info("=" * 60)
