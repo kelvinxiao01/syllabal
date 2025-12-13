@@ -1,0 +1,10 @@
+export { NavBar } from "./NavBar";
+export { MobileNavModal } from "./MobileNavModal";
+export { Hero } from "./Hero";
+export { ProblemSection } from "./ProblemSection";
+export { EdgeSection } from "./EdgeSection";
+export { HowItWorks } from "./HowItWorks";
+export { Testimonials } from "./Testimonials";
+export { Pricing } from "./Pricing";
+export { FAQ } from "./FAQ";
+export { Footer } from "./Footer";
