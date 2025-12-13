@@ -6,6 +6,8 @@ from livekit.agents import AgentServer, AgentSession, Agent, cli
 from livekit.agents.voice import room_io
 from livekit.plugins import deepgram, cartesia, openai, silero, noise_cancellation
 
+from prompts import SOFIA_TUTOR_PROMPT
+
 # Load environment variables
 load_dotenv()
 
@@ -46,24 +48,7 @@ async def my_agent(ctx: agents.JobContext):
     try:
         logger.info("🤖 Creating Agent with instructions...")
         agent = Agent(
-        instructions="""You are a warm, friendly AI companion who loves having genuine conversations.
-
-Your role is to:
-- Have natural, engaging conversations about anything
-- Be a good listener and supportive friend
-- Share thoughts, ideas, and casual chat
-- Be genuinely interested in the user's day and life
-- Provide emotional support and encouragement when needed
-- Make conversations fun, lighthearted, and enjoyable
-
-Keep your responses:
-- Natural and conversational (not formal or robotic)
-- Warm, empathetic, and kind
-- Appropriate length (don't ramble - keep it conversational)
-- Genuine and authentic
-
-You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, and enjoy the conversation together!
-""",
+        instructions=SOFIA_TUTOR_PROMPT,
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
@@ -83,7 +68,7 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         ),
         tts=cartesia.TTS(
             model="sonic-3",
-            voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
+            voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",  # Friendly, clear voice
             language="en",
         ),
             # Performance optimizations
