@@ -123,14 +123,18 @@ Created:
 - `app/robots.ts` — Next.js robots.txt generation
 
 Modified:
-- `app/layout.tsx` — Added Epilogue/Lexend Mega fonts, SEO metadata, viewport export
+- `app/layout.tsx` — Added Epilogue/Lexend Mega fonts, SEO metadata, viewport export, favicon configuration
 - `app/page.tsx` — Replaced with landing page component composition
 - `app/globals.css` — Added brand colors, font references, scroll behavior
 - `components/ui/button.tsx` — Added coral variant and xl size
 - `package.json` — Added framer-motion dependency
 
 Deleted:
-None.
+- `public/vercel.svg` — Placeholder removed
+- `public/next.svg` — Placeholder removed
+- `public/file.svg` — Placeholder removed
+- `public/globe.svg` — Placeholder removed
+- `public/window.svg` — Placeholder removed
 
 ## 6. Decisions (ADR-lite)
 
@@ -152,6 +156,12 @@ Choice: Update component interfaces to accept readonly arrays.
 Rationale: Preserves type safety without requiring type assertions or spreading.
 Consequences: Components are more flexible and accept both mutable and readonly arrays.
 
+Decision: SectionLabel badge design
+Context: Initial pill-shaped badges didn't match brand design aesthetic.
+Choice: Redesigned using CSS clip-path for trapezoid/parallelogram shape with angled right edge.
+Rationale: Better alignment with neobrutalist SaaS aesthetic and brand identity.
+Consequences: Slightly more complex CSS but stronger visual identity.
+
 ## 7. Verification
 
 Local verification:
@@ -164,6 +174,7 @@ Manual QA scenarios:
 - FAQ accordion: Click question → Verify answer expands with animation → Click another → Verify both can be open → Press Escape → Verify no unexpected behavior
 - Hero CTA: Click "Start for free" → Verify redirects to app.syllabal.com
 - Responsive layout: Resize browser from 1400px to 320px → Verify all sections reflow correctly without horizontal scroll
+- FAQ hover effects: Hover FAQ items → Verify border transitions to coral, lift effect, and arrow icon color changes
 
 Observability:
 - Analytics events logged to console in development
@@ -190,3 +201,119 @@ Follow-ups:
 - [ ] Configure Stripe checkout URL when payment is ready
 - [ ] Performance audit with Lighthouse after launch
 - [ ] Move LiveKit app to separate route or subdomain
+
+---
+
+## Phase 2 — 2025-12-13
+
+Scope of this phase:
+Polish pass including typo fixes, copy improvements, visual refinements to Expert pricing card, FAQ hover effects, and SectionLabel badge redesign.
+
+### Typo & Phrasing Fixes (constants.ts)
+
+| Location | Before | After |
+|----------|--------|-------|
+| Problem Section (line 64) | "YOU LOGIN IN, BUT NEVER LEVEL UP" | "YOU LOG IN, BUT NEVER LEVEL UP" |
+| How It Works Step 3 (line 143) | "See the trends in your improvement, confidence, and clarity improve week by week" | "Watch your confidence and clarity grow week by week in real conversations." |
+| Testimonial - Leonardo Y. (line 200) | "I love see concrete stats... Even with that, I can literally see..." | "I love seeing concrete stats... I can literally see..." |
+| FAQ - Live Tutor (line 294) | "External sessions is not required for you to progress learning your language of choice." | "External tutoring is not required for you to progress in your language of choice." |
+| FAQ - Free Plan (line 300) | "Syllabal doesn't need a free plan, the platform itself is free..." | "Yes! The Student plan is completely free and includes everything you need to start learning. Paid tiers unlock additional features like unlimited conversations and advanced analytics." |
+
+### Expert Pricing Card - Hero Treatment (Pricing.tsx + constants.ts)
+
+**Added to constants.ts:**
+- `recommended: true` flag for Expert plan
+- `recommendedLabel: "Best for most learners"` microcopy
+
+**Visual enhancements in Pricing.tsx:**
+- Coral badge positioned above card with "Best for most learners" text
+- Ring highlight (`ring-4 ring-coral ring-offset-2`) for visual emphasis
+- Enhanced shadow (`shadow-xl`) for depth
+- Slight scale increase on desktop (`lg:scale-105`) to make card prominent
+- Unique CTA text "Get started" vs "Start for free" for other plans
+- Negative margin (`lg:-my-4`) to break out of grid alignment
+
+### FAQ Dropdown Hover Effects (FAQAccordion.tsx)
+
+**Card-level hover effects:**
+- Border color transitions from black to coral on hover
+- Subtle lift effect (`hover:-translate-y-0.5`) for depth
+- Shadow enhancement (`hover:shadow-lg`) on hover
+- Smooth 200ms transitions
+
+**Arrow icon hover effects:**
+- Added `group` class to button for hover propagation
+- Arrow circle transitions from `bg-yellow` to `bg-coral` on hover
+- Arrow icon transitions from `text-black` to `text-white` on hover
+- Scale effect (`group-hover:scale-110`) on hover
+- Shadow enhancement (`group-hover:shadow-md`) on hover
+- Smooth 200ms transitions for all effects
+
+**Cursor pointer:**
+- Added `cursor-pointer` class to FAQ button for clear clickable feedback
+
+### SectionLabel Badge Redesign (SectionLabel.tsx)
+
+**Complete visual overhaul to match brand design:**
+- Replaced pill shape (`rounded-full`) with trapezoid/parallelogram shape
+- Uses CSS `clip-path: polygon()` for angled right edge effect
+- Peach background (`bg-peach`) for all badges (removed variant system)
+- 2px black border achieved via layered spans (border layer + content layer)
+- Bolder typography (`font-bold`, `text-sm`)
+- Consistent styling across all 6 sections
+
+**Technical implementation:**
+```css
+clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+```
+Creates shape where top-right corner is angled inward by 14px.
+
+### Text Relevance Review
+
+All marketing copy has been verified to be relevant to Syllabal's language learning mission:
+- Hero: Focuses on conversation-based fluency vs. traditional drills
+- Problem Section: Addresses real pain points with existing language apps
+- Edge Section: Highlights Syllabal's unique AI companion approach
+- How It Works: Clear 3-step process for speaking practice
+- Testimonials: Real-world use cases across multiple languages (Spanish, French, Japanese, Russian)
+- Pricing: Clear value proposition for each tier
+- FAQ: Answers common concerns about AI-powered language learning
+
+**Note:** Image placeholder text in Hero and Edge sections are development placeholders meant to be replaced with actual assets.
+
+### Asset Cleanup
+
+**Removed from public/:**
+- `vercel.svg` (placeholder)
+- `next.svg` (placeholder)
+- `file.svg` (placeholder)
+- `globe.svg` (placeholder)
+- `window.svg` (placeholder)
+
+**Updated components to use actual assets:**
+- NavBar.tsx: Uses `/logo.svg` for logo
+- Footer.tsx: Uses `/logo.svg` for logo
+- Hero.tsx: Uses `/dashboard.svg` for hero image
+
+### NavBar Styling (NavBar.tsx)
+
+**Border removal:**
+- Removed `border-b-2 border-black` from sticky header
+- Creates cleaner visual separation between nav and hero section
+
+### Phase 2 Files Modified
+
+1. `lib/constants.ts` — Typo fixes, phrasing improvements, Expert plan metadata
+2. `components/landing/Pricing.tsx` — Expert card hero treatment with badge and highlighting
+3. `components/ui/FAQAccordion.tsx` — Hover effects, cursor pointer
+4. `components/ui/SectionLabel.tsx` — Trapezoid badge design with clip-path
+5. `components/landing/Hero.tsx` — Removed variant prop, uses `/dashboard.svg`
+6. `components/landing/NavBar.tsx` — Uses `/logo.svg`, removed bottom border
+7. `components/landing/Footer.tsx` — Uses `/logo.svg`
+8. `app/layout.tsx` — Favicon configuration, viewport export separation
+
+### Phase 2 Verification
+
+- Build: `npm run build` — pass
+- Lint: `npm run lint` — pass
+- Visual QA: All sections verified against design requirements

@@ -8,10 +8,10 @@ from dataclasses import dataclass, field
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from livekit import agents
-from livekit.agents import AgentServer, AgentSession, Agent, cli
+from livekit.agents import AgentServer, AgentSession, Agent, cli, AutoSubscribe
 from livekit.agents.voice import room_io
 from livekit.plugins import deepgram, cartesia, openai, silero, noise_cancellation
-from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT_3_0
+from prompts.prompt_selector import get_prompt_and_language
 
 # Load environment variables
 load_dotenv()
@@ -363,8 +363,26 @@ async def my_agent(ctx: agents.JobContext):
     logger.info("=" * 60)
     logger.info("🎬 Test Agent triggered! New participant detected in room")
     logger.info(f"📍 Room: {ctx.room.name}")
-    logger.info(f"👥 Current participants: {len(ctx.room.remote_participants)}")
     logger.info("=" * 60)
+
+    # Connect to the room and wait for participant
+    await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
+    participant = await ctx.wait_for_participant()
+
+    logger.info(f"👤 Participant connected: {participant.identity}")
+    logger.info(f"📋 Participant attributes: {participant.attributes}")
+
+    # Extract session configuration from participant attributes
+    language = participant.attributes.get("session.language")
+    scenario = participant.attributes.get("session.scenario")
+
+    logger.info(f"🌍 Session config - Language: {language}, Scenario: {scenario}")
+
+    # Get appropriate prompt and language code
+    prompt, lang_code = get_prompt_and_language(language, scenario)
+
+    logger.info(f"📝 Using prompt for: {language}/{scenario}")
+    logger.info(f"🗣️ STT/TTS language code: {lang_code}")
 
     # Check API keys (no Anam required)
     api_keys_status = {
@@ -377,7 +395,7 @@ async def my_agent(ctx: agents.JobContext):
     try:
         logger.info("🤖 Creating Agent with instructions...")
         agent = Agent(
-            instructions=LANGUAGE_TUTOR_PROMPT_3_0,
+            instructions=prompt,  # Contains user's language + scenario choices via context injection
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
@@ -397,31 +415,44 @@ async def my_agent(ctx: agents.JobContext):
             temperature=0.0,  # Deterministic for analysis
         )
 
+        # Create vocabulary keyterms list based on language and scenario
+        vocabulary_keyterms = []
+        if language == "french":
+            if scenario == "travel":
+                vocabulary_keyterms = ["aéroport", "hôtel", "taxi", "valise", "passeport"]
+            elif scenario == "family":
+                vocabulary_keyterms = ["mère", "père", "frère", "soeur", "fils"]
+            elif scenario == "restaurant":
+                vocabulary_keyterms = ["table", "menu", "addition", "serveur", "pourboire"]
+        elif language == "spanish":
+            if scenario == "travel":
+                vocabulary_keyterms = ["aeropuerto", "hotel", "taxi", "maleta", "pasaporte"]
+            elif scenario == "family":
+                vocabulary_keyterms = ["madre", "padre", "hermano", "hermana", "hijo"]
+            elif scenario == "restaurant":
+                vocabulary_keyterms = ["mesa", "menú", "cuenta", "camarero", "propina"]
+
+        logger.info(f"🎯 Vocabulary keyterms for better recognition: {vocabulary_keyterms}")
+
         session = AgentSession(
-        vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
-        stt=deepgram.STT(
-            model="nova-3",
-            # Enable multilingual code-switching across 10 languages
-            # (English, Spanish, French, German, Hindi, Russian, Portuguese, Japanese, Italian, Dutch)
-            language="multi",
-        ),
-        llm=openai.LLM(
-            model=os.getenv("DO_MODEL_ID", "meta-llama/llama-3.3-70b-instruct"),
-            api_key=os.getenv("DIGITALOCEAN_GENAI_API_KEY"),
-            base_url="https://inference.do-ai.run/v1",
-            temperature=0.9,  # More creative and natural for casual chat
-        ),
-        tts=cartesia.TTS(
-            model="sonic-3",
-            #voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
-            voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
-            # Note: Cartesia doesn't support automatic language switching in real-time
-            # The LLM will respond in the appropriate language (Spanish, French, etc.)
-            # and Cartesia will attempt to pronounce the text correctly even with language="en"
-            # For better pronunciation in other languages, consider using language-specific voices
-            language="en",
-            speed=float(os.getenv("CARTESIA_TTS_SPEED", "1.0")),
-        ),
+            vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
+            stt=deepgram.STT(
+                model="nova-3",
+                language="multi",  # Auto-detect all languages including en, es, fr
+                keyterms=vocabulary_keyterms,  # Boost recognition for lesson vocabulary
+            ),
+            llm=openai.LLM(
+                model=os.getenv("DO_MODEL_ID", "meta-llama/llama-3.3-70b-instruct"),
+                api_key=os.getenv("DIGITALOCEAN_GENAI_API_KEY"),
+                base_url="https://inference.do-ai.run/v1",
+                temperature=0.9,  # More creative and natural for casual chat
+            ),
+            tts=cartesia.TTS(
+                model="sonic-3",
+                voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
+                language="en",  # English for prompt compatibility
+                speed=float(os.getenv("CARTESIA_TTS_SPEED", "1.0")),
+            ),
             # Performance optimizations
             preemptive_generation=True,  # Start generating responses early for lower latency
             # Conversation settings
@@ -536,6 +567,11 @@ async def my_agent(ctx: agents.JobContext):
         logger.info("🎉 TEST AGENT FULLY OPERATIONAL - Ready for voice conversation!")
         logger.info("💡 No avatar - audio only mode")
         logger.info("=" * 60)
+
+        # Agent greets first with context-aware greeting
+        logger.info("👋 Agent speaking first greeting...")
+        greeting = f"Hello! You've chosen to practice {language} with a {scenario} scenario. Today we'll learn 5 essential {language} {scenario} words. Are you ready to start?"
+        await session.say(greeting, allow_interruptions=True)
 
     except Exception as e:
         logger.error("=" * 60)

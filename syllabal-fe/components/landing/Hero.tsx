@@ -23,7 +23,7 @@ export function Hero() {
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
           {/* Left Column - Content */}
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col items-start gap-6">
             <SectionLabel>{HERO.badge}</SectionLabel>
 
             <h1
