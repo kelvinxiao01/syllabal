@@ -26,16 +26,19 @@ function formatResponseTime(seconds: number): string {
   return `${seconds.toFixed(1)}s`;
 }
 
+const MAX_RETRIES = 10;
+const RETRY_DELAY_MS = 1000;
+
 export function SessionStats() {
   const router = useRouter();
   const [metrics, setMetrics] = useState<SessionMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  // Capture the time when user navigates to this page (session just ended)
+  const [sessionEndTime] = useState(() => new Date().toISOString());
 
-  const fetchMetrics = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
+  const fetchMetrics = useCallback(async (currentRetry: number) => {
     try {
       const response = await fetch("/api/metrics");
 
@@ -45,18 +48,32 @@ export function SessionStats() {
       }
 
       const data: SessionMetrics = await response.json();
-      setMetrics(data);
+
+      // Check if this data is from AFTER the session ended (fresh data)
+      if (data.created_at && new Date(data.created_at) > new Date(sessionEndTime)) {
+        // Fresh data - show it!
+        setMetrics(data);
+        setLoading(false);
+      } else if (currentRetry < MAX_RETRIES) {
+        // Data is stale (from previous session), retry after delay
+        setTimeout(() => {
+          setRetryCount(currentRetry + 1);
+        }, RETRY_DELAY_MS);
+      } else {
+        // Timed out waiting for fresh data
+        setError("Timed out waiting for session data. The backend may still be processing.");
+        setLoading(false);
+      }
     } catch (err) {
       console.error("Error fetching metrics:", err);
       setError(err instanceof Error ? err.message : "Failed to load session data");
-    } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sessionEndTime]);
 
   useEffect(() => {
-    fetchMetrics();
-  }, [fetchMetrics]);
+    fetchMetrics(retryCount);
+  }, [retryCount, fetchMetrics]);
 
   const handleNewSession = () => {
     router.push("/session");
@@ -70,8 +87,9 @@ export function SessionStats() {
     return (
       <div className="flex min-h-screen flex-col bg-off-white p-4">
         <div className="mx-auto w-full max-w-4xl space-y-8 py-8">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-dark">Loading Session Results...</h1>
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl font-bold text-dark">Analyzing Your Session...</h1>
+            <p className="text-dark/60">Please wait while we process your conversation</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...Array(6)].map((_, i) => (
@@ -93,7 +111,7 @@ export function SessionStats() {
           <CardBody>
             <p className="mb-4 text-dark/80">{error}</p>
             <div className="flex gap-3">
-              <Button variant="primary" onClick={fetchMetrics}>
+              <Button variant="primary" onClick={() => { setRetryCount(0); setError(null); setLoading(true); }}>
                 Retry
               </Button>
               <Button variant="secondary" onClick={handleGoHome}>

@@ -8,10 +8,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { setAuthenticated, AUTH_STORAGE_KEY } from "@/lib/auth";
+import { setAuthenticated, AUTH_STORAGE_KEY, USERNAME_STORAGE_KEY, getStoredUsername } from "@/lib/auth";
 
 interface AuthContextType {
   isLoggedIn: boolean;
+  username: string | null;
   logout: () => void;
 }
 
@@ -40,6 +41,15 @@ function getServerSnapshot(): boolean {
   return false;
 }
 
+function getUsernameSnapshot(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(USERNAME_STORAGE_KEY);
+}
+
+function getUsernameServerSnapshot(): string | null {
+  return null;
+}
+
 interface AuthProviderProps {
   children: React.ReactNode;
 }
@@ -50,6 +60,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Use useSyncExternalStore to properly sync with localStorage
   const isLoggedIn = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const username = useSyncExternalStore(subscribe, getUsernameSnapshot, getUsernameServerSnapshot);
 
   // Handle redirect for unauthenticated users
   useEffect(() => {
@@ -71,7 +82,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn, username, logout }}>
       {children}
     </AuthContext.Provider>
   );
