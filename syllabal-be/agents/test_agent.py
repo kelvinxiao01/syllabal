@@ -11,7 +11,7 @@ from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
 from livekit.agents.voice import room_io
 from livekit.plugins import deepgram, cartesia, openai, silero, noise_cancellation
-from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT_2_0
+from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT_3_0
 
 # Load environment variables
 load_dotenv()
@@ -301,7 +301,7 @@ async def my_agent(ctx: agents.JobContext):
     try:
         logger.info("🤖 Creating Agent with instructions...")
         agent = Agent(
-            instructions=LANGUAGE_TUTOR_PROMPT_2_0,
+            instructions=LANGUAGE_TUTOR_PROMPT_3_0,
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
