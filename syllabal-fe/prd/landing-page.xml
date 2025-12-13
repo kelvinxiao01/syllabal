@@ -1,0 +1,986 @@
+<ProductRequirements>
+  <Meta>
+    <ProductName>Syllabal Marketing Landing Page</ProductName>
+    <Version>1.3</Version>
+    <LastUpdated>2025-12-13</LastUpdated>
+    <IntendedReader>Claude Code (10x full-stack engineer) and Syllabal PM team</IntendedReader>
+    <Goal>
+      Implement a responsive, production-grade marketing landing page for Syllabal that clearly
+      differentiates it from drill-based language apps, highlights the AI companion experience, and
+      drives free plan signups and paid conversions.
+    </Goal>
+  </Meta>
+
+  <DomainAndHosting>
+    <PrimaryDomain>syllabal.com</PrimaryDomain>
+    <AppSubdomain>app.syllabal.com</AppSubdomain>
+    <HostingProvider>Vercel</HostingProvider>
+    <Deployment>
+      Landing page deploys to syllabal.com via Vercel. The "Start for free" CTAs link to
+      app.syllabal.com which hosts the main application (separate deployment).
+    </Deployment>
+  </DomainAndHosting>
+
+  <BrandAndPositioning>
+    <Tagline>Fluency through conversation, not drills.</Tagline>
+    <OneLiner>
+      Syllabal is an AI language companion that helps learners practice real conversations through
+      short daily video-style chats instead of flashcards and streak grinding.
+    </OneLiner>
+    <PrimaryCTALabel>Start for free</PrimaryCTALabel>
+    <SecondaryCTALabel>Compare plans</SecondaryCTALabel>
+    <BrandColors>
+      <PrimaryRed>#E07B67</PrimaryRed>
+      <SoftYellow>#FBDD8B</SoftYellow>
+      <MintGreen>#D4EDDA</MintGreen>
+      <LightPurple>#E8D5F0</LightPurple>
+      <PeachCream>#FDEBD0</PeachCream>
+      <BackgroundOffWhite>#F9FAFB</BackgroundOffWhite>
+      <NeutralDark>#111827</NeutralDark>
+      <CardBorder>#000000</CardBorder>
+    </BrandColors>
+    <Typography>
+      <PrimaryFont>
+        <Name>Epilogue</Name>
+        <Source>https://fonts.google.com/specimen/Epilogue</Source>
+        <Usage>All headings, body text, navigation, buttons, card content, FAQ text, pricing text.
+               Use different weights (400, 500, 600, 700, 800, 900) and sizes to create hierarchy.
+               This is the primary font for 95% of the site.</Usage>
+        <Import>Import via next/font/google for optimal loading</Import>
+      </PrimaryFont>
+      <BadgeFont>
+        <Name>Lexend Mega</Name>
+        <Source>https://fonts.google.com/specimen/Lexend+Mega</Source>
+        <Usage>EXCLUSIVELY for badges/labels only (e.g., "10+ LANGUAGES SUPPORTED", "THE OBVIOUS PROBLEM",
+               "THE SYLLABAL EDGE", "PRICING", "FAQ", "STRAIGHT FROM THE SOURCE").
+               Do NOT use this font anywhere else.</Usage>
+        <Import>Import via next/font/google for optimal loading</Import>
+      </BadgeFont>
+      <TypeScale>
+        Desktop:
+        - Hero heading: 48-64px, Epilogue 800/900 weight
+        - Section headings: 36-48px, Epilogue 700/800 weight
+        - Card titles: 18-24px, Epilogue 700 weight
+        - Body text: 16-18px, Epilogue 400/500 weight
+        - Badges: 12-14px, Lexend Mega 500/600 weight, uppercase, letter-spacing 0.05-0.1em
+
+        Tablet/Mobile:
+        - Scale down proportionally, minimum body text 14px
+        - Hero heading: 32-40px
+        - Section headings: 28-36px
+      </TypeScale>
+    </Typography>
+    <Logo>
+      Syllabal logo file located at /syllabal-fe/public/logo.svg (or logo.png).
+      Used in NavBar and Footer.
+    </Logo>
+    <VisualStyle>
+      Neobrutalist SaaS aesthetic with large pastel blocks, strong all-caps headlines, thick black
+      card borders (2-3px), clean UI mockups showing actual Syllabal product states. Cards use
+      pastel backgrounds (yellow, mint, peach, purple) with consistent border-radius.
+    </VisualStyle>
+  </BrandAndPositioning>
+
+  <KeyObjectives>
+    <Objective>
+      Make it immediately obvious that Syllabal focuses on speaking with an AI companion, not drill-based
+      vocabulary training.
+    </Objective>
+    <Objective>
+      Convey the core product story: problem with existing apps, Syllabal's edge, how it works,
+      social proof, pricing, and FAQ, in that order.
+    </Objective>
+    <Objective>
+      Drive primary conversion to the app at app.syllabal.com while enabling users to
+      explore benefits, testimonials, and pricing without friction.
+    </Objective>
+    <Objective>
+      Deliver smooth, delightful animations using Framer Motion (hero dashboard slide-in, section reveals,
+      sliders, accordions) that feel premium but perform at 60fps on modern mobile and desktop.
+    </Objective>
+  </KeyObjectives>
+
+  <InformationArchitecture>
+    <TopNavAnchors>
+      <Anchor id="edge">The Syllabal Edge</Anchor>
+      <Anchor id="how-it-works">How it works</Anchor>
+      <Anchor id="testimonials">Testimonials</Anchor>
+      <Anchor id="pricing">Pricing</Anchor>
+      <Anchor id="cta" isPrimary="true" href="https://app.syllabal.com">Start for free</Anchor>
+    </TopNavAnchors>
+    <SectionOrder>
+      <SectionRef id="hero" />
+      <SectionRef id="problem" />
+      <SectionRef id="edge" />
+      <SectionRef id="how-it-works" />
+      <SectionRef id="testimonials" />
+      <SectionRef id="pricing" />
+      <SectionRef id="faq" />
+      <SectionRef id="footer" />
+    </SectionOrder>
+    <ScrollBehavior>
+      When clicking nav anchor links, smooth-scroll to the section with 300-500ms duration.
+      IMPORTANT: Account for sticky header height offset so content doesn't hide behind the header.
+      Use scroll-margin-top CSS property or calculate offset in JS scroll handler.
+    </ScrollBehavior>
+  </InformationArchitecture>
+
+  <ResponsiveBehavior>
+    <Breakpoint name="desktop" minWidth="1200">
+      Full nav visible with logo left and links right. Two-column hero (copy left, UI mockup right).
+      3-up grids for problem cards. 2x3 grid for benefit cards. Side-by-side text and image for
+      "How it works" rows. 3-column pricing layout. 2x3 grid for testimonials.
+    </Breakpoint>
+    <Breakpoint name="tablet" minWidth="810" maxWidth="1199">
+      Nav collapses to hamburger menu. Hero image shrinks but remains side-by-side with text.
+      Problem cards in 2+1 layout. Benefit cards in 2-column layout. Pricing cards in 2+1 layout.
+      Testimonials in 2-column layout.
+    </Breakpoint>
+    <Breakpoint name="mobile" maxWidth="809">
+      All sections stack vertically in a single column. Nav collapses into hamburger menu.
+      Hero image appears below headline and CTAs. All cards expand to full width and stack vertically.
+    </Breakpoint>
+  </ResponsiveBehavior>
+
+  <MobileNavigation>
+    <Trigger>Hamburger icon (3 horizontal lines) in top right of sticky header</Trigger>
+    <Behavior>
+      When hamburger is clicked, display a modal overlay that covers the viewport.
+      Background is semi-transparent/blurred.
+    </Behavior>
+    <ModalDesign>
+      <CloseButton>X icon positioned at top right of viewport (same position as hamburger was)</CloseButton>
+      <Container>
+        Centered card with thick black border (2-3px), white background, rounded corners.
+        Card is vertically and horizontally centered on screen.
+        Card width approximately 80-90% of viewport width, max-width ~400px.
+      </Container>
+      <Content>
+        Stacked navigation links centered within the card:
+        - "The Syllabal Edge" (text link)
+        - "How it works" (text link)
+        - "Testimonials" (text link)
+        - "Pricing" (text link)
+        - "Start for free" (coral button, full width of card content area)
+
+        Links use Epilogue font, medium weight, generous vertical spacing between items.
+        Text links are black, no underline by default.
+      </Content>
+    </ModalDesign>
+    <Animation>
+      Modal fades in (opacity 0 to 1) and card scales up slightly (0.95 to 1) over 200-300ms.
+      On close, reverse the animation.
+      Use Framer Motion AnimatePresence for smooth enter/exit.
+    </Animation>
+    <Accessibility>
+      Focus trap within modal when open. Close on Escape key. Close on clicking outside card.
+      Appropriate aria-modal, aria-label attributes.
+    </Accessibility>
+  </MobileNavigation>
+
+  <Section id="hero">
+    <Name>Hero: Fluency through conversation</Name>
+    <Content>
+      <Badge background="#000000" textColor="#FFFFFF" font="Lexend Mega">10+ LANGUAGES SUPPORTED</Badge>
+      <Heading font="Epilogue">
+        FLUENCY THROUGH <Highlight color="primary">CONVERSATION</Highlight>, NOT DRILLS
+      </Heading>
+      <Subheading font="Epilogue">
+        Skip the card matching, streak chasing, and endless taps. Practice speaking about what you
+        actually care about with an AI companion that'll teach you what you need in real-life conversations.
+      </Subheading>
+      <PrimaryCTA background="#E07B67" textColor="#FFFFFF" href="https://app.syllabal.com">Start for free</PrimaryCTA>
+      <SecondaryCTA variant="outline" scrollTo="pricing">Compare plans</SecondaryCTA>
+      <HeroMockup>
+        Large dashboard UI graphic showing the Syllabal home screen with:
+        - Left sidebar navigation (Overview, Assignment, Reports, File Storage, Inbox, Settings)
+        - User greeting "Hello Maietry" with wave emoji
+        - Course cards grid (Basic HTML and CSS, Branding Design, Motion Design)
+        - Hours Spent bar chart (Study vs Exams by month)
+        - Performance donut chart showing "Your Point: 8,966"
+        - Calendar widget (December 2021)
+        - To Do List with task items
+        - Leader Board showing rankings
+        - User profile card "Maietry Prajapati, College Student"
+      </HeroMockup>
+    </Content>
+    <Interactions>
+      <NavAnchors>
+        Clicking top nav items smooth-scrolls to corresponding section with 300-500ms scroll
+        duration and ease-in-out behavior. Account for sticky header height offset.
+      </NavAnchors>
+      <CTAs>
+        <Primary>
+          "Start for free" links to https://app.syllabal.com
+          Event name: hero_start_for_free_clicked
+        </Primary>
+        <Secondary>
+          "Compare plans" smooth-scrolls to pricing section. Event name: hero_compare_plans_clicked.
+        </Secondary>
+      </CTAs>
+    </Interactions>
+    <Animations>
+      <HeroDashboardScrollIn>
+        When hero section enters viewport (approximately 40 percent threshold) the dashboard image
+        animates from translateY=80px and opacity=0 to translateY=0 and opacity=1 using Framer Motion
+        spring or cubic-bezier easing over 600-750ms. Animation should trigger once per page load.
+      </HeroDashboardScrollIn>
+      <CTAHover>
+        Buttons lift 2-4px and deepen shadow on hover/focus, with 150-200ms transition on
+        transform and box-shadow only.
+      </CTAHover>
+    </Animations>
+  </Section>
+
+  <Section id="problem">
+    <Name>The obvious problem</Name>
+    <Label background="#FFFFFF" border="#000000" font="Lexend Mega">THE OBVIOUS PROBLEM</Label>
+    <Heading font="Epilogue">LEARNING LANGUAGES SHOULDN'T BE A LIFELONG SIDEQUEST</Heading>
+    <Subheading font="Epilogue">
+      Most apps force memorization. Syllabal immerses you in real conversations from Day One.
+    </Subheading>
+    <CardsLayout>3-up grid on desktop; 2+1 on tablet; 1-column stacked on mobile.</CardsLayout>
+    <ProblemCards>
+      <Card background="#FFFFFF" border="#000000">
+        <Icon type="x-circle" color="#E07B67" />
+        <Title font="Epilogue">FLASHCARDS, NOT REAL TALK</Title>
+        <Body font="Epilogue">
+          Card matching doesn't translate into confident speaking, especially not in a realistic setting.
+        </Body>
+      </Card>
+      <Card background="#FFFFFF" border="#000000">
+        <Icon type="x-circle" color="#E07B67" />
+        <Title font="Epilogue">NO CLEAR VIEW OF PROGRESS</Title>
+        <Body font="Epilogue">
+          XP, badges, and scores don't show whether you can navigate a trip or even hold a basic conversation.
+        </Body>
+      </Card>
+      <Card background="#FFFFFF" border="#000000">
+        <Icon type="x-circle" color="#E07B67" />
+        <Title font="Epilogue">YOU LOGIN IN, BUT NEVER LEVEL UP</Title>
+        <Body font="Epilogue">
+          Streaks and leaderboards get you to log in, but don't motivate you to actually build sustainable speaking.
+        </Body>
+      </Card>
+    </ProblemCards>
+    <Animations>
+      <CardReveal>
+        As the section enters view, each problem card fades in from opacity 0 to 1 and moves from
+        translateY=32px to 0 with 120ms stagger between cards using Framer Motion. Animation triggers once.
+      </CardReveal>
+    </Animations>
+  </Section>
+
+  <Section id="edge">
+    <Name>The Syllabal Edge</Name>
+    <Label background="#FFFFFF" border="#000000" font="Lexend Mega">THE SYLLABAL EDGE</Label>
+    <Heading font="Epilogue">EVERYTHING IS BUILT TO HELP YOU LEARN BETTER</Heading>
+    <Subheading font="Epilogue">
+      From your first lesson to full conversation, Syllabal turns quick check-ins into real progress you can hear and feel.
+    </Subheading>
+    <CardsLayout>2x3 grid on desktop, 2-column on tablet, stacked on mobile.</CardsLayout>
+    <BenefitCards>
+      <Card background="#D4EDDA" border="#000000">
+        <Title font="Epilogue">BUILT TO ACTUALLY HELP YOU SPEAK</Title>
+        <Body font="Epilogue">
+          From hello to small talk, every lesson is designed around having real conversations.
+        </Body>
+        <Visual>
+          Small UI card mockup showing "Basic: HTML and CSS" course card with icons
+        </Visual>
+      </Card>
+      <Card background="#FBDD8B" border="#000000">
+        <Title font="Epilogue">INTERACTIVE COMPANION</Title>
+        <Body font="Epilogue">
+          Talk naturally with a companion that listens and replies in real-time.
+        </Body>
+      </Card>
+      <Card background="#D4EDDA" border="#000000">
+        <Title font="Epilogue">ADAPTIVE PLANS</Title>
+        <Body font="Epilogue">
+          Sessions automatically adjust difficulty, pace, and topics based on your goals and performance.
+        </Body>
+      </Card>
+      <Card background="#FBDD8B" border="#000000">
+        <Title font="Epilogue">LIVE FEEDBACK AND COACHING</Title>
+        <Body font="Epilogue">
+          See exactly what sounded off and how to fix it, right after you speak.
+        </Body>
+        <Visual>
+          Performance donut chart showing "Your Point: 8,966" with Point Progress dropdown
+        </Visual>
+      </Card>
+      <Card background="#E8D5F0" border="#000000">
+        <Title font="Epilogue">ALL-IN-ONE LEARNING HUB</Title>
+        <Body font="Epilogue">
+          Keep conversations, vocabulary, notes, and corrections organized in one modular learning space.
+        </Body>
+        <Visual>
+          Leader Board table showing rankings with names (Charlie Rawal, Ariana Agarwal)
+        </Visual>
+      </Card>
+      <Card background="#FDEBD0" border="#000000">
+        <Title font="Epilogue">BUILD A SIMPLE HABIT</Title>
+        <Body font="Epilogue">
+          Short and focused chats make consistent practice realistic and sustainable.
+        </Body>
+      </Card>
+    </BenefitCards>
+    <Animations>
+      <BenefitGridReveal>
+        When the grid scrolls into view using Framer Motion whileInView, row 1 fades and slides upward,
+        followed by row 2 with a 120ms delay. Hover on each card lifts it 4px and intensifies the drop shadow.
+      </BenefitGridReveal>
+    </Animations>
+  </Section>
+
+  <Section id="how-it-works">
+    <Name>How it works</Name>
+    <Steps>
+      <Step order="1" layout="text-left-image-right">
+        <Heading font="Epilogue">START SPEAKING FROM DAY 1</Heading>
+        <Body font="Epilogue">
+          Skip the endless onboarding, jumping straight into short video calls with your AI
+          companion. Practice real scenarios like food, travel, and small talk in your target
+          language from the very first session.
+        </Body>
+        <Visual background="#FBDD8B" border="#000000">
+          Two course cards showing:
+          - "Basic: HTML and CSS" with lesson/student counts
+          - "Branding Design" with lesson/student counts
+          Both with speech bubble icons and metrics indicators
+        </Visual>
+        <Animation>
+          Visual block slides in from the right (translateX=80px to 0) using Framer Motion and fades
+          from opacity 0 to 1 over ~650ms when the step enters viewport.
+        </Animation>
+      </Step>
+      <Step order="2" layout="image-left-text-right">
+        <Heading font="Epilogue">PRACTICE THAT ADAPTS TO YOU</Heading>
+        <Body font="Epilogue">
+          Instead of fixed lesson paths, each session adjusts to your pace, interests, and mistakes.
+          Tricky phrases are recycled, difficulty is shifted, and new topics are addressed so every
+          conversation feels useful and not repetitive.
+        </Body>
+        <Visual>
+          Bar chart showing "Hours Spent" by month (Jan-May) with Study (orange) and Exams (coral)
+          bars, showing data like "55 Hr" and "32 Hr" markers
+        </Visual>
+        <Animation>
+          On scroll, the bar chart rises from scaleY=0.8 to 1 with Framer Motion easing.
+        </Animation>
+      </Step>
+      <Step order="3" layout="text-left-image-right">
+        <Heading font="Epilogue">VISUALIZE YOUR LANGUAGE PROGRESS IN REAL-TIME</Heading>
+        <Body font="Epilogue">
+          Forget vague fluency badges or bars, track minutes spoken, scenarios mastered, and
+          pronunciation scores. See the trends in your improvement, confidence, and clarity
+          improve week by week in real conversations.
+        </Body>
+        <Visual background="#E8D5F0" border="#000000">
+          Leader Board card showing:
+          - RANK and NAME headers
+          - Row 1: Green up arrow, profile pic, "Charlie Rawal"
+          - Row 2: Red down arrow, profile pic, "Ariana Agarwal"
+        </Visual>
+        <Animation>
+          Visual slides in from right using Framer Motion, leaderboard rows animate in with stagger.
+        </Animation>
+      </Step>
+    </Steps>
+  </Section>
+
+  <Section id="testimonials">
+    <Name>Testimonials</Name>
+    <Label background="#FFFFFF" border="#000000" font="Lexend Mega">STRAIGHT FROM THE SOURCE</Label>
+    <Heading font="Epilogue">REAL LEARNERS, REAL CONVERSATIONS</Heading>
+    <Subheading font="Epilogue">
+      Stories from people using Syllabal to turn quick daily chats into real-world speaking confidence.
+    </Subheading>
+    <Layout>
+      2x3 grid on desktop (2 rows, 3 columns). On tablet, 2-column layout. On mobile, single column
+      stacked or horizontal scroll carousel.
+    </Layout>
+    <StarRatingNote>
+      Each testimonial has an individual star rating (not decorative). All current reviews are 5-star
+      ratings. Stars should be rendered as individual star icons, not a static image. Future testimonials
+      may have different ratings, so the component should support 1-5 star counts.
+    </StarRatingNote>
+    <Testimonials>
+      <Testimonial background="#FBDD8B" border="#000000">
+        <Stars count="5" />
+        <Quote font="Epilogue">
+          I've tried every big language app, but Syllabal is the first time I've actually spoken Spanish every day.
+        </Quote>
+        <Name font="Epilogue">Mindy W.</Name>
+      </Testimonial>
+      <Testimonial background="#D4EDDA" border="#000000">
+        <Stars count="5" />
+        <Quote font="Epilogue">
+          I used Syllabal for two months before traveling to Madrid. I was able to order food and even ask
+          for directions. It felt like I'd already rehearsed every situation.
+        </Quote>
+        <Name font="Epilogue">Jacob R.</Name>
+      </Testimonial>
+      <Testimonial background="#FDEBD0" border="#000000">
+        <Stars count="5" />
+        <Quote font="Epilogue">
+          As a busy grad student, I never finished long lessons. Syllabal lets me do just one short chat
+          between classes, making me more confident speaking French.
+        </Quote>
+        <Name font="Epilogue">Ronald M.</Name>
+      </Testimonial>
+      <Testimonial background="#FBDD8B" border="#000000">
+        <Stars count="5" />
+        <Quote font="Epilogue">
+          Syllabal is genuinely fun to use. Instead of feeling like a chore, I just speak in a different language
+          to my AI friend.
+        </Quote>
+        <Name font="Epilogue">Ivy C.</Name>
+      </Testimonial>
+      <Testimonial background="#D4EDDA" border="#000000">
+        <Stars count="5" />
+        <Quote font="Epilogue">
+          I had an issue freezing on calls with my firm's Russian clients. After a few weeks using Syllabal, I
+          can handle small talk and basic negotiations effortlessly.
+        </Quote>
+        <Name font="Epilogue">Mack H.</Name>
+      </Testimonial>
+      <Testimonial background="#FDEBD0" border="#000000">
+        <Stars count="5" />
+        <Quote font="Epilogue">
+          I love see concrete stats. Minutes spoken, scenarios mastered, pronunciation scores. Even with
+          that, I can literally see my Japanese improving.
+        </Quote>
+        <Name font="Epilogue">Leonardo Y.</Name>
+      </Testimonial>
+    </Testimonials>
+    <Animations>
+      <CardHover>
+        Each testimonial card slightly scales up (1.02) and shadow deepens on hover/focus with a 150ms transition.
+      </CardHover>
+      <GridReveal>
+        Cards fade in with stagger animation using Framer Motion when section enters viewport.
+      </GridReveal>
+    </Animations>
+  </Section>
+
+  <Section id="pricing">
+    <Name>Pricing</Name>
+    <Label background="#FFFFFF" border="#000000" font="Lexend Mega">PRICING</Label>
+    <Heading font="Epilogue">CHOOSE THE PLAN THAT MATCHES HOW YOU LEARN</Heading>
+    <Subheading font="Epilogue">
+      Start simple or go all-in on daily conversations. Upgrade, downgrade, or cancel anytime,
+      it'll always be free for you to talk and improve.
+    </Subheading>
+    <Plans>
+      <Plan tier="Student" background="#FBDD8B" border="#000000">
+        <Title font="Epilogue">STUDENT</Title>
+        <Description font="Epilogue">
+          For curious learners who want to start building a habit of speaking more often.
+        </Description>
+        <Price currency="USD" font="Epilogue">$0.00</Price>
+        <BillingFrequency font="Epilogue">/ MO</BillingFrequency>
+        <IncludesLabel font="Epilogue">INCLUDES:</IncludesLabel>
+        <Includes>
+          <Item icon="star" font="Epilogue">1 active language</Item>
+          <Item icon="star" font="Epilogue">Daily 10 minute AI chat</Item>
+          <Item icon="star" font="Epilogue">Core real-life scenes</Item>
+          <Item icon="star" font="Epilogue">Basic Pronunciation Scores</Item>
+          <Item icon="star" font="Epilogue">Saved phrases and notes</Item>
+        </Includes>
+        <CTALabel>Start for free</CTALabel>
+        <CTAStyle background="#E07B67" textColor="#FFFFFF" fullWidth="true" href="https://app.syllabal.com" />
+      </Plan>
+      <Plan tier="Expert" background="#FDEBD0" border="#000000">
+        <Title font="Epilogue">EXPERT</Title>
+        <Description font="Epilogue">
+          For motivated learners who are ready to leave their comfort zone.
+        </Description>
+        <Price currency="USD" font="Epilogue">$9.99</Price>
+        <BillingFrequency font="Epilogue">/ MO</BillingFrequency>
+        <IncludesLabel font="Epilogue">INCLUDES:</IncludesLabel>
+        <Includes>
+          <Item icon="star" font="Epilogue">Up to 3 active languages</Item>
+          <Item icon="star" font="Epilogue">Unlimited daily AI conversations</Item>
+          <Item icon="star" font="Epilogue">Full scenes and branching stories</Item>
+          <Item icon="star" font="Epilogue">Detailed pronunciation analytics</Item>
+          <Item icon="star" font="Epilogue">Everything in Student</Item>
+        </Includes>
+        <CTALabel>Start for free</CTALabel>
+        <CTAStyle background="#E07B67" textColor="#FFFFFF" fullWidth="true" href="https://app.syllabal.com" />
+      </Plan>
+      <Plan tier="Master" background="#D4EDDA" border="#000000">
+        <Title font="Epilogue">MASTER</Title>
+        <Description font="Epilogue">
+          For serious learners preparing for travel, exams, or career-level conversations.
+        </Description>
+        <Price currency="USD" font="Epilogue">$19.99</Price>
+        <BillingFrequency font="Epilogue">/ MO</BillingFrequency>
+        <IncludesLabel font="Epilogue">INCLUDES:</IncludesLabel>
+        <Includes>
+          <Item icon="star" font="Epilogue">Unlimited languages and sessions</Item>
+          <Item icon="star" font="Epilogue">Advanced coaching and feedback</Item>
+          <Item icon="star" font="Epilogue">Custom goals with tailored scenarios</Item>
+          <Item icon="star" font="Epilogue">Conversation history and transcripts</Item>
+          <Item icon="star" font="Epilogue">Everything in Expert</Item>
+        </Includes>
+        <CTALabel>Start for free</CTALabel>
+        <CTAStyle background="#E07B67" textColor="#FFFFFF" fullWidth="true" href="https://app.syllabal.com" />
+      </Plan>
+    </Plans>
+    <Integrations>
+      <CTADestination>
+        All "Start for free" buttons across the entire landing page (hero, pricing cards, mobile nav)
+        link to https://app.syllabal.com where users will see the sign-in page.
+      </CTADestination>
+      <Stripe>
+        If/when Stripe checkout is needed, the checkout URL should be stored in environment
+        configuration, not hard-coded.
+      </Stripe>
+    </Integrations>
+    <Animations>
+      <SectionReveal>
+        Entire pricing block fades in and slides up from translateY=40px when entering viewport using Framer Motion.
+      </SectionReveal>
+      <PlanHover>
+        Each plan card lifts slightly and shadow deepens on hover.
+      </PlanHover>
+    </Animations>
+  </Section>
+
+  <Section id="faq">
+    <Name>FAQ</Name>
+    <Label background="#FFFFFF" border="#000000" font="Lexend Mega">FAQ</Label>
+    <Heading font="Epilogue">COMMON QUESTIONS ANSWERED CLEARLY</Heading>
+    <Subheading font="Epilogue">
+      Straightforward answers to how Syllabal's AI companion works, pricing, and how you use it.
+    </Subheading>
+    <Layout>
+      Vertical stack of accordion items. Each item is a full-width card with question text left-aligned
+      and circular yellow button with chevron icon on the right. When expanded, answer text appears
+      below with smooth height animation.
+    </Layout>
+    <Questions>
+      <Question>
+        <Title font="Epilogue">WILL I ACTUALLY SPEAK THE LANGUAGE?</Title>
+        <Answer font="Epilogue">
+          Yes, every session is a real conversation with an AI partner, so you practice speaking out
+          loud instead of tapping through drills.
+        </Answer>
+      </Question>
+      <Question>
+        <Title font="Epilogue">HOW MUCH TIME DO I NEED DAILY?</Title>
+        <Answer font="Epilogue">
+          Most learners progress with 10 focused minutes a day, but you can always chat more when you have time.
+        </Answer>
+      </Question>
+      <Question>
+        <Title font="Epilogue">CAN I USE IT ON MY PHONE AND LAPTOP?</Title>
+        <Answer font="Epilogue">
+          Yes, Syllabal is built for both mobile and desktop, allowing you to switch devices without losing progress.
+        </Answer>
+      </Question>
+      <Question>
+        <Title font="Epilogue">WILL I NEED A LIVE TUTOR TOO?</Title>
+        <Answer font="Epilogue">
+          No, Syllabal was built to be a standalone comprehensive language learning app. External sessions is not required for you to progress learning your language of choice.
+        </Answer>
+      </Question>
+      <Question>
+        <Title font="Epilogue">IS THERE A FREE PLAN OR TRIAL?</Title>
+        <Answer font="Epilogue">
+          Syllabal doesn't need a free plan, the platform itself is free. There are additional tiers with benefits but all the features you need to learn are free.
+        </Answer>
+      </Question>
+      <Question>
+        <Title font="Epilogue">WHAT HAPPENS IF I MISS DAYS?</Title>
+        <Answer font="Epilogue">
+          Although building a routine is important, nothing will break if you miss a day. Your companion adapts when you return and gives you a quick warm up to get you speaking again.
+        </Answer>
+      </Question>
+    </Questions>
+    <Styling>
+      <AccordionItem>
+        Background: white with black border. Rounded corners. Padding comfortable for readability.
+      </AccordionItem>
+      <ExpandButton>
+        Circular yellow (#FBDD8B) button with chevron/arrow icon. Rotates when expanded.
+      </ExpandButton>
+    </Styling>
+    <Interactions>
+      <AccordionBehavior>
+        Clicking a question toggles its answer open/closed. Multiple items can be open simultaneously.
+        Chevron icon rotates 180 degrees when open.
+      </AccordionBehavior>
+      <Accessibility>
+        Each question is a button with aria-expanded and aria-controls attributes; answers are
+        contained in regions with appropriate aria-labelledby hookups and keyboard support.
+      </Accessibility>
+    </Interactions>
+    <Animations>
+      <AccordionAnimation>
+        Use Framer Motion AnimatePresence for height/opacity animation on expand over 180-220ms
+        with ease-in-out to feel snappy but not jarring.
+      </AccordionAnimation>
+    </Animations>
+  </Section>
+
+  <Section id="footer">
+    <Name>Footer</Name>
+    <Background>#D4EDDA</Background>
+    <Content>
+      <Logo>Syllabal logo (same as header)</Logo>
+      <Links layout="horizontal-center" font="Epilogue">
+        <Link targetSection="edge">The Syllabal Edge</Link>
+        <Link targetSection="how-it-works">How it works</Link>
+        <Link targetSection="testimonials">Testimonials</Link>
+        <Link targetSection="pricing">Pricing</Link>
+      </Links>
+      <Copyright font="Epilogue">© 2025 Syllabal. All rights reserved.</Copyright>
+    </Content>
+    <LegalLinks>
+      Not required for initial launch. Can be added later (Privacy Policy, Terms of Service).
+    </LegalLinks>
+  </Section>
+
+  <SignInPage>
+    <Overview>
+      A simple sign-in page hosted at app.syllabal.com. This is a placeholder/MVP authentication
+      that will be replaced with proper auth later. UI design will be updated in future iterations.
+    </Overview>
+    <Route>app.syllabal.com (root route of the app subdomain)</Route>
+    <TemporaryCredentials>
+      <Note>IMPORTANT: These are temporary hardcoded credentials for MVP/demo purposes only.
+            Replace with proper authentication system before production launch.</Note>
+      <Username>braregorn</Username>
+      <Password>FRANCKhackathon1!</Password>
+    </TemporaryCredentials>
+    <BasicUI>
+      <Layout>
+        Centered card on page, similar neobrutalist style as landing page.
+        White background with black border, rounded corners.
+      </Layout>
+      <Elements>
+        - Syllabal logo at top
+        - "Sign In" heading (Epilogue font)
+        - Username input field
+        - Password input field
+        - "Sign In" button (coral #E07B67, full width)
+        - Error message area for invalid credentials
+      </Elements>
+      <Behavior>
+        On submit, check if username === "braregorn" AND password === "FRANCKhackathon1!"
+        If valid: redirect to main app dashboard (placeholder for now)
+        If invalid: show error "Invalid username or password"
+      </Behavior>
+      <Styling>
+        Use same fonts (Epilogue), colors, and border styles as landing page for consistency.
+        This is a minimal placeholder - detailed UI to be designed later.
+      </Styling>
+    </BasicUI>
+    <FuturePlans>
+      Replace with proper authentication (OAuth, magic link, or custom auth).
+      Add password reset, signup flow, etc.
+    </FuturePlans>
+  </SignInPage>
+
+  <SEOAndMetaTags>
+    <Overview>
+      Comprehensive SEO setup for optimal search visibility and social sharing.
+      All meta tags configured in app/layout.tsx using Next.js Metadata API.
+    </Overview>
+    <BasicMeta>
+      <Title>Syllabal - Fluency Through Conversation, Not Drills | AI Language Companion</Title>
+      <Description>
+        Practice real conversations with an AI companion that listens and responds in real-time.
+        Skip flashcards and drills - start speaking your target language from Day One.
+        Free to start, 10+ languages supported.
+      </Description>
+      <Keywords>
+        language learning, AI language companion, conversation practice, speak language,
+        language app, learn Spanish, learn French, learn Japanese, AI tutor, speaking practice,
+        fluency, pronunciation, real conversations
+      </Keywords>
+    </BasicMeta>
+    <OpenGraph>
+      <OGTitle>Syllabal - Fluency Through Conversation, Not Drills</OGTitle>
+      <OGDescription>
+        Practice real conversations with an AI companion. Skip flashcards - start speaking from Day One.
+      </OGDescription>
+      <OGImage>/og-image.png (1200x630px, shows hero section or branded graphic)</OGImage>
+      <OGType>website</OGType>
+      <OGUrl>https://syllabal.com</OGUrl>
+      <OGSiteName>Syllabal</OGSiteName>
+    </OpenGraph>
+    <Twitter>
+      <TwitterCard>summary_large_image</TwitterCard>
+      <TwitterTitle>Syllabal - Fluency Through Conversation, Not Drills</TwitterTitle>
+      <TwitterDescription>
+        Practice real conversations with an AI companion. Skip flashcards - start speaking from Day One.
+      </TwitterDescription>
+      <TwitterImage>/og-image.png</TwitterImage>
+    </Twitter>
+    <Technical>
+      <Canonical>https://syllabal.com</Canonical>
+      <Robots>index, follow</Robots>
+      <Viewport>width=device-width, initial-scale=1</Viewport>
+      <ThemeColor>#E07B67</ThemeColor>
+      <Favicon>/favicon.ico</Favicon>
+      <AppleTouchIcon>/apple-touch-icon.png (180x180px)</AppleTouchIcon>
+    </Technical>
+    <StructuredData>
+      Add JSON-LD structured data for:
+      - Organization (Syllabal, logo, social links)
+      - WebSite (search action potential)
+      - SoftwareApplication (language learning app)
+    </StructuredData>
+    <Sitemap>
+      Generate sitemap.xml via Next.js sitemap config or static file.
+      Include: /, and any future pages.
+    </Sitemap>
+    <RobotsTxt>
+      Allow all crawlers, point to sitemap.
+      User-agent: *
+      Allow: /
+      Sitemap: https://syllabal.com/sitemap.xml
+    </RobotsTxt>
+  </SEOAndMetaTags>
+
+  <NonFunctionalRequirements>
+    <Performance>
+      <Requirement>
+        Target 90+ Lighthouse performance score on desktop and mobile. Use optimized image formats
+        (WebP/AVIF), lazy-load below-the-fold assets, and avoid heavy JS outside essential
+        animations and analytics.
+      </Requirement>
+    </Performance>
+    <Accessibility>
+      <Requirement>
+        Achieve WCAG AA contrast where possible; ensure all interactive elements are keyboard
+        focusable, with visible focus states and appropriate aria labels.
+      </Requirement>
+      <Requirement>
+        Provide descriptive alt text for all UI mockups (e.g., "Syllabal dashboard showing
+        pronunciation gauge and speaking time chart").
+      </Requirement>
+    </Accessibility>
+    <Analytics>
+      <Overview>
+        No specific analytics provider is required for initial implementation. Code should include
+        placeholder hooks/functions that can be easily connected to any analytics provider later
+        (Vercel Analytics, Posthog, Mixpanel, Google Analytics, Segment, etc.).
+      </Overview>
+      <Implementation>
+        Create a centralized analytics utility (e.g., lib/analytics.ts) with a trackEvent function
+        that accepts event name and optional metadata. Initially this can console.log in development
+        and no-op in production. When a provider is chosen, only this file needs to be updated.
+      </Implementation>
+      <EventsToTrack>
+        <Event name="hero_start_for_free_clicked" location="Hero section primary CTA" />
+        <Event name="hero_compare_plans_clicked" location="Hero section secondary CTA" />
+        <Event name="nav_anchor_clicked" metadata="section_id" location="Navigation links" />
+        <Event name="pricing_plan_selected" metadata="tier (Student/Expert/Master)" location="Pricing card CTAs" />
+        <Event name="faq_question_opened" metadata="question_id, question_title" location="FAQ accordion" />
+        <Event name="faq_question_closed" metadata="question_id" location="FAQ accordion" />
+        <Event name="section_viewed" metadata="section_id" location="All sections via IntersectionObserver" />
+        <Event name="testimonial_card_viewed" metadata="testimonial_index, author_name" location="Testimonials grid" />
+        <Event name="mobile_menu_opened" location="Mobile hamburger menu" />
+        <Event name="mobile_menu_closed" location="Mobile hamburger menu" />
+        <Event name="footer_link_clicked" metadata="link_target" location="Footer navigation" />
+        <Event name="sign_in_attempted" metadata="success: boolean" location="Sign-in page" />
+      </EventsToTrack>
+      <FutureIntegration>
+        When ready to integrate a provider:
+        1. Install provider SDK (npm install @vercel/analytics, posthog-js, etc.)
+        2. Initialize provider in app/layout.tsx or a providers wrapper
+        3. Update lib/analytics.ts trackEvent function to call provider's track method
+        4. All existing event calls will automatically start reporting
+      </FutureIntegration>
+    </Analytics>
+  </NonFunctionalRequirements>
+
+  <StaticAssets>
+    <Overview>
+      All static images will be provided separately. Code should include placeholder containers
+      with correct dimensions and aspect ratios. Images should be placed in the public directory
+      and referenced via Next.js Image component for optimization.
+    </Overview>
+    <AssetLocations>
+      <Asset name="logo" path="/public/logo.svg" usage="NavBar and Footer" format="SVG preferred" />
+      <Asset name="hero-mockup" path="/public/images/hero-dashboard.png" usage="Hero section right side" format="PNG/WebP, ~1200px wide" />
+      <Asset name="edge-card-1" path="/public/images/edge-speak.png" usage="Built to Actually Help You Speak card" format="PNG/WebP" />
+      <Asset name="edge-card-4" path="/public/images/edge-feedback.png" usage="Live Feedback and Coaching card" format="PNG/WebP" />
+      <Asset name="edge-card-5" path="/public/images/edge-hub.png" usage="All-in-One Learning Hub card" format="PNG/WebP" />
+      <Asset name="how-it-works-1" path="/public/images/hiw-day1.png" usage="Start Speaking From Day 1 visual" format="PNG/WebP" />
+      <Asset name="how-it-works-2" path="/public/images/hiw-adapts.png" usage="Practice That Adapts To You visual" format="PNG/WebP" />
+      <Asset name="how-it-works-3" path="/public/images/hiw-progress.png" usage="Visualize Your Progress visual" format="PNG/WebP" />
+      <Asset name="og-image" path="/public/og-image.png" usage="Open Graph social sharing image" format="PNG, 1200x630px" />
+      <Asset name="favicon" path="/public/favicon.ico" usage="Browser tab icon" format="ICO" />
+      <Asset name="apple-touch-icon" path="/public/apple-touch-icon.png" usage="iOS home screen icon" format="PNG, 180x180px" />
+    </AssetLocations>
+    <PlaceholderStrategy>
+      Until images are provided, use solid color placeholder divs matching the expected background
+      colors from the design (yellow, mint, purple, etc.) with appropriate aspect ratios. Add a
+      comment or data attribute indicating which image should be placed there.
+    </PlaceholderStrategy>
+  </StaticAssets>
+
+  <ImplementationNotes>
+    <Stack>
+      <Framework>Next.js 16 App Router</Framework>
+      <Styling>TailwindCSS 4</Styling>
+      <Animation>Framer Motion (REQUIRED - install via npm install framer-motion)</Animation>
+      <Fonts>
+        - Epilogue: via next/font/google (primary font)
+        - Lexend Mega: via next/font/google (badges only)
+      </Fonts>
+      <Deployment>Vercel</Deployment>
+    </Stack>
+    <Components>
+      <Component>
+        <Name>NavBar</Name>
+        <Notes>
+          Sticky at top with logo on left and nav links on right. Desktop shows all links plus
+          coral "Start for free" button linking to app.syllabal.com. Tablet/mobile collapses to
+          hamburger menu icon that opens modal overlay (see MobileNavigation section).
+        </Notes>
+      </Component>
+      <Component>
+        <Name>MobileNavModal</Name>
+        <Notes>
+          Modal overlay for mobile navigation. Centered card with black border, X close button,
+          stacked nav links, and coral CTA button. Uses Framer Motion for enter/exit animations.
+        </Notes>
+      </Component>
+      <Component>
+        <Name>SectionWrapper</Name>
+        <Notes>
+          Shared layout wrapper handling max-width (1200px), horizontal padding, and top/bottom spacing for
+          all sections, plus scroll-margin-top for sticky header offset, and optional Framer Motion
+          scroll-in animation triggers.
+        </Notes>
+      </Component>
+      <Component>
+        <Name>SectionLabel</Name>
+        <Notes>
+          Pill-shaped label with black border and white background, uses Lexend Mega font.
+          Used for badges like "THE OBVIOUS PROBLEM", "THE SYLLABAL EDGE", "PRICING", "FAQ".
+        </Notes>
+      </Component>
+      <Component>
+        <Name>Card</Name>
+        <Notes>
+          Reusable card component with thick black border (2-3px), rounded corners, and configurable
+          pastel background color. Used for problem cards, benefit cards, testimonials, and pricing.
+        </Notes>
+      </Component>
+      <Component>
+        <Name>PricingCard</Name>
+        <Notes>
+          Extends Card with specific layout for tier name, description, price, includes list with
+          star icons, and full-width CTA button at bottom linking to app.syllabal.com.
+        </Notes>
+      </Component>
+      <Component>
+        <Name>TestimonialCard</Name>
+        <Notes>
+          Extends Card with star rating row at top (individual star icons, supports 1-5),
+          quote text in middle, and author name at bottom.
+        </Notes>
+      </Component>
+      <Component>
+        <Name>FAQAccordion</Name>
+        <Notes>
+          Accordion component with controlled open state, Framer Motion height animation,
+          circular yellow expand button with rotating chevron, and keyboard navigation.
+        </Notes>
+      </Component>
+      <Component>
+        <Name>StarRating</Name>
+        <Notes>
+          Renders individual star icons based on count prop (1-5). Stars are filled icons,
+          not decorative. Each testimonial specifies its own count.
+        </Notes>
+      </Component>
+    </Components>
+    <AnimationImplementation>
+      Use Framer Motion for all animations:
+      - motion components for animated elements
+      - whileInView for scroll-triggered animations
+      - AnimatePresence for enter/exit animations (mobile nav, accordion)
+      - variants for reusable animation definitions
+      Centralize motion presets (durations, easings, stagger values) in lib/motion.ts.
+      Use transform and opacity only for 60fps performance.
+    </AnimationImplementation>
+    <ContentManagement>
+      All copy strings (headings, subheadings, card bodies, FAQ text, plan descriptions) should be
+      defined in a structured data object (lib/constants.ts) to make future localization and A/B testing easy.
+    </ContentManagement>
+    <EnvironmentVariables>
+      <Variable name="NEXT_PUBLIC_APP_URL" required="true" default="https://app.syllabal.com">
+        URL for "Start for free" CTAs. Points to app.syllabal.com.
+      </Variable>
+      <Variable name="NEXT_PUBLIC_STRIPE_CHECKOUT_URL" required="false" default="">
+        Stripe checkout URL if/when payment integration is needed.
+      </Variable>
+      <Variable name="NEXT_PUBLIC_ANALYTICS_ENABLED" required="false" default="false">
+        Toggle to enable/disable analytics tracking. Useful for development vs production.
+      </Variable>
+    </EnvironmentVariables>
+    <FileStructure>
+      Recommended file organization:
+      ```
+      syllabal-fe/
+      ├── app/
+      │   ├── page.tsx                    # Landing page route (syllabal.com)
+      │   ├── layout.tsx                  # Root layout with fonts, metadata, SEO
+      │   ├── globals.css                 # Global styles, Tailwind imports
+      │   ├── sitemap.ts                  # Next.js sitemap generation
+      │   └── robots.ts                   # Next.js robots.txt generation
+      ├── components/
+      │   ├── landing/
+      │   │   ├── NavBar.tsx
+      │   │   ├── MobileNavModal.tsx
+      │   │   ├── Hero.tsx
+      │   │   ├── ProblemSection.tsx
+      │   │   ├── EdgeSection.tsx
+      │   │   ├── HowItWorks.tsx
+      │   │   ├── Testimonials.tsx
+      │   │   ├── Pricing.tsx
+      │   │   ├── FAQ.tsx
+      │   │   └── Footer.tsx
+      │   └── ui/
+      │       ├── Card.tsx
+      │       ├── Button.tsx
+      │       ├── SectionLabel.tsx
+      │       ├── SectionWrapper.tsx
+      │       ├── StarRating.tsx
+      │       └── FAQAccordion.tsx
+      ├── lib/
+      │   ├── analytics.ts                # Analytics utility with trackEvent
+      │   ├── constants.ts                # All copy strings, colors, config
+      │   └── motion.ts                   # Framer Motion presets and variants
+      └── public/
+          ├── logo.svg
+          ├── og-image.png
+          ├── favicon.ico
+          ├── apple-touch-icon.png
+          ├── robots.txt                  # (if not using Next.js robots.ts)
+          ├── sitemap.xml                 # (if not using Next.js sitemap.ts)
+          └── images/
+              ├── hero-dashboard.png
+              ├── edge-speak.png
+              ├── edge-feedback.png
+              ├── edge-hub.png
+              ├── hiw-day1.png
+              ├── hiw-adapts.png
+              └── hiw-progress.png
+      ```
+    </FileStructure>
+    <DependenciesToInstall>
+      npm install framer-motion
+      (Epilogue and Lexend Mega fonts via next/font/google - no npm install needed)
+    </DependenciesToInstall>
+  </ImplementationNotes>
+</ProductRequirements>

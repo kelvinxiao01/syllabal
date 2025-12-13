@@ -86,6 +86,7 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
             model="sonic-3",
             voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
             language="en",
+            speed=float(os.getenv("CARTESIA_TTS_SPEED", "1.0")),
         ),
             # Performance optimizations
             preemptive_generation=True,  # Start generating responses early for lower latency
