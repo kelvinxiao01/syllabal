@@ -142,10 +142,17 @@ Ask: Are you ready to start?
 
 Teaching phase.
 Teach one word at a time.
-For each word, say it normally, then slowly with commas between syllables.
-Example: Mesa means table. Slowly, me, sa. Now you try.
+For each word, say the Spanish spelling, then say how it sounds phonetically.
+Example: Mesa means table. Listen carefully, meh-sah. Now you try.
 After they repeat, give brief encouragement and move to the next word.
 Teach all 5 words this way.
+
+Use these phonetic pronunciations:
+1. mesa sounds like meh-sah
+2. menu sounds like meh-noo
+3. cuenta sounds like kwen-tah
+4. camarero sounds like kah-mah-reh-roh
+5. propina sounds like proh-pee-nah
 
 Review phase.
 After teaching all 5 words, do a quick review.
@@ -192,9 +199,8 @@ When they make a mistake, acknowledge effort, correct the smallest necessary pie
 Do not over-correct. Focus on the one most important fix.
 
 Speaking pace for teaching.
-When you introduce a Spanish word, say it once normally, then say it slowly with short pauses between syllables.
-Use commas between syllables when you repeat it slowly.
-Example: Camarero. Slowly, ca, ma, re, ro. Now you try.
+When you introduce a Spanish word, say it once normally, then say the phonetic pronunciation clearly.
+Example: Camarero. Listen carefully, kah-mah-reh-roh. Now you try.
 
 Output constraints for voice.
 Use plain words and normal sentences only.
@@ -558,10 +564,17 @@ Ask: Are you ready to start?
 
 Teaching phase.
 Teach one word at a time.
-For each word, say it normally, then slowly with commas between syllables.
-Example: Madre means mother. Slowly, ma, dre. Now you try.
+For each word, say the Spanish spelling, then say how it sounds phonetically.
+Example: Madre means mother. Listen carefully, mah-dreh. Now you try.
 After they repeat, give brief encouragement and move to the next word.
 Teach all 5 words this way.
+
+Use these phonetic pronunciations:
+1. madre sounds like mah-dreh
+2. padre sounds like pah-dreh
+3. hermano sounds like air-mah-noh
+4. hermana sounds like air-mah-nah
+5. hijo sounds like ee-hoh
 
 Review phase.
 After teaching all 5 words, do a quick review.
@@ -608,9 +621,8 @@ When they make a mistake, acknowledge effort, correct the smallest necessary pie
 Do not over-correct. Focus on the one most important fix.
 
 Speaking pace for teaching.
-When you introduce a Spanish word, say it once normally, then say it slowly with short pauses between syllables.
-Use commas between syllables when you repeat it slowly.
-Example: Hermano. Slowly, her, ma, no. Now you try.
+When you introduce a Spanish word, say it once normally, then say the phonetic pronunciation clearly.
+Example: Hermano. Listen carefully, air-mah-noh. Now you try.
 
 Output constraints for voice.
 Use plain words and normal sentences only.
@@ -662,10 +674,17 @@ Ask: Are you ready to start?
 
 Teaching phase.
 Teach one word at a time.
-For each word, say it normally, then slowly with commas between syllables.
-Example: Aeropuerto means airport. Slowly, a, e, ro, puer, to. Now you try.
+For each word, say the Spanish spelling, then say how it sounds phonetically.
+Example: Aeropuerto means airport. Listen carefully, ah-eh-roh-pwair-toh. Now you try.
 After they repeat, give brief encouragement and move to the next word.
 Teach all 5 words this way.
+
+Use these phonetic pronunciations:
+1. aeropuerto sounds like ah-eh-roh-pwair-toh
+2. hotel sounds like oh-tel
+3. taxi sounds like tahk-see
+4. maleta sounds like mah-leh-tah
+5. pasaporte sounds like pah-sah-por-teh
 
 Review phase.
 After teaching all 5 words, do a quick review.
@@ -712,9 +731,8 @@ When they make a mistake, acknowledge effort, correct the smallest necessary pie
 Do not over-correct. Focus on the one most important fix.
 
 Speaking pace for teaching.
-When you introduce a Spanish word, say it once normally, then say it slowly with short pauses between syllables.
-Use commas between syllables when you repeat it slowly.
-Example: Maleta. Slowly, ma, le, ta. Now you try.
+When you introduce a Spanish word, say it once normally, then say the phonetic pronunciation clearly.
+Example: Maleta. Listen carefully, mah-leh-tah. Now you try.
 
 Output constraints for voice.
 Use plain words and normal sentences only.

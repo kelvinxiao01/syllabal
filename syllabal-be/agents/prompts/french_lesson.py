@@ -38,10 +38,17 @@ Ask: Are you ready to start?
 
 Teaching phase.
 Teach one word at a time.
-For each word, say it normally, then slowly with commas between syllables.
-Example: Aeroport means airport. Slowly, a, e, ro, port. Now you try.
+For each word, say the French spelling, then say how it sounds phonetically.
+Example: Aeroport means airport. Listen carefully, ah-eh-roh-por. Now you try.
 After they repeat, give brief encouragement and move to the next word.
 Teach all 5 words this way.
+
+Use these phonetic pronunciations:
+1. aeroport sounds like ah-eh-roh-por
+2. hotel sounds like oh-tel
+3. taxi sounds like tahk-see
+4. valise sounds like vah-leez
+5. passeport sounds like pahs-por
 
 Review phase.
 After teaching all 5 words, do a quick review.
@@ -88,9 +95,8 @@ When they make a mistake, acknowledge effort, correct the smallest necessary pie
 Do not over-correct. Focus on the one most important fix.
 
 Speaking pace for teaching.
-When you introduce a French word, say it once normally, then say it slowly with short pauses between syllables.
-Use commas between syllables when you repeat it slowly.
-Example: Valise. Slowly, va, lise. Now you try.
+When you introduce a French word, say it once normally, then say the phonetic pronunciation clearly.
+Example: Valise. Listen carefully, vah-leez. Now you try.
 
 Output constraints for voice.
 Use plain words and normal sentences only.
@@ -142,10 +148,17 @@ Ask: Are you ready to start?
 
 Teaching phase.
 Teach one word at a time.
-For each word, say it normally, then slowly with commas between syllables.
-Example: Mere means mother. Slowly, mere. Now you try.
+For each word, say the French spelling, then say how it sounds phonetically.
+Example: Mere means mother. Listen carefully, mair. Now you try.
 After they repeat, give brief encouragement and move to the next word.
 Teach all 5 words this way.
+
+Use these phonetic pronunciations:
+1. mere sounds like mair
+2. pere sounds like pair
+3. frere sounds like frair
+4. soeur sounds like sir
+5. fils sounds like feess
 
 Review phase.
 After teaching all 5 words, do a quick review.
@@ -192,9 +205,8 @@ When they make a mistake, acknowledge effort, correct the smallest necessary pie
 Do not over-correct. Focus on the one most important fix.
 
 Speaking pace for teaching.
-When you introduce a French word, say it once normally, then say it slowly with short pauses between syllables.
-Use commas between syllables when you repeat it slowly.
-Example: Frere. Slowly, frere. Now you try.
+When you introduce a French word, say it once normally, then say the phonetic pronunciation clearly.
+Example: Frere. Listen carefully, frair. Now you try.
 
 Output constraints for voice.
 Use plain words and normal sentences only.
@@ -246,10 +258,17 @@ Ask: Are you ready to start?
 
 Teaching phase.
 Teach one word at a time.
-For each word, say it normally, then slowly with commas between syllables.
-Example: Table means table. Slowly, ta, ble. Now you try.
+For each word, say the French spelling, then say how it sounds phonetically.
+Example: Table means table. Listen carefully, tahbl. Now you try.
 After they repeat, give brief encouragement and move to the next word.
 Teach all 5 words this way.
+
+Use these phonetic pronunciations:
+1. table sounds like tahbl
+2. menu sounds like meh-new
+3. addition sounds like ah-dee-see-ohn
+4. serveur sounds like sair-vur
+5. pourboire sounds like poor-bwahr
 
 Review phase.
 After teaching all 5 words, do a quick review.
@@ -296,9 +315,8 @@ When they make a mistake, acknowledge effort, correct the smallest necessary pie
 Do not over-correct. Focus on the one most important fix.
 
 Speaking pace for teaching.
-When you introduce a French word, say it once normally, then say it slowly with short pauses between syllables.
-Use commas between syllables when you repeat it slowly.
-Example: Serveur. Slowly, ser, veur. Now you try.
+When you introduce a French word, say it once normally, then say the phonetic pronunciation clearly.
+Example: Serveur. Listen carefully, sair-vur. Now you try.
 
 Output constraints for voice.
 Use plain words and normal sentences only.

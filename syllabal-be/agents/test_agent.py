@@ -339,11 +339,31 @@ async def my_agent(ctx: agents.JobContext):
             temperature=0.0,  # Deterministic for analysis
         )
 
+        # Create vocabulary keyterms list based on language and scenario
+        vocabulary_keyterms = []
+        if language == "french":
+            if scenario == "travel":
+                vocabulary_keyterms = ["aéroport", "hôtel", "taxi", "valise", "passeport"]
+            elif scenario == "family":
+                vocabulary_keyterms = ["mère", "père", "frère", "soeur", "fils"]
+            elif scenario == "restaurant":
+                vocabulary_keyterms = ["table", "menu", "addition", "serveur", "pourboire"]
+        elif language == "spanish":
+            if scenario == "travel":
+                vocabulary_keyterms = ["aeropuerto", "hotel", "taxi", "maleta", "pasaporte"]
+            elif scenario == "family":
+                vocabulary_keyterms = ["madre", "padre", "hermano", "hermana", "hijo"]
+            elif scenario == "restaurant":
+                vocabulary_keyterms = ["mesa", "menú", "cuenta", "camarero", "propina"]
+
+        logger.info(f"🎯 Vocabulary keyterms for better recognition: {vocabulary_keyterms}")
+
         session = AgentSession(
             vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
             stt=deepgram.STT(
                 model="nova-3",
                 language="multi",  # Auto-detect all languages including en, es, fr
+                keyterms=vocabulary_keyterms,  # Boost recognition for lesson vocabulary
             ),
             llm=openai.LLM(
                 model=os.getenv("DO_MODEL_ID", "meta-llama/llama-3.3-70b-instruct"),
