@@ -5,6 +5,7 @@ import re
 from typing import Dict, List, Set
 from dataclasses import dataclass, field
 from dotenv import load_dotenv
+from supabase import create_client, Client
 from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
 from livekit.agents.voice import room_io
@@ -13,6 +14,11 @@ from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT_2_0
 
 # Load environment variables
 load_dotenv()
+
+# Initialize Supabase client
+supabase_url = os.getenv("SUPABASE_URL")
+supabase_key = os.getenv("SUPABASE_SK")
+supabase: Client = create_client(supabase_url, supabase_key)
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -47,6 +53,10 @@ class ConversationMetrics:
     clarification_count: int = 0
     proper_answer_count: int = 0
     follow_up_question_count: int = 0
+
+    # Language detection tracking
+    detected_languages: List[str] = field(default_factory=list)
+    current_language: str = "en"  # Default to English
 
     def get_total_conversation_time(self) -> float:
         """Returns total conversation time in seconds"""
@@ -144,7 +154,45 @@ class ConversationMetrics:
         logger.info(f"  • Proper answers given: {self.proper_answer_count}")
         logger.info(f"  • Follow-up questions asked: {self.follow_up_question_count}")
 
+        logger.info("\n🌐 LANGUAGE METRICS:")
+        if self.detected_languages:
+            from collections import Counter
+            lang_counts = Counter(self.detected_languages)
+            logger.info(f"  • Languages detected: {dict(lang_counts)}")
+            logger.info(f"  • Current language: {self.current_language}")
+        else:
+            logger.info(f"  • Language detection: Not available (using default)")
+
         logger.info("=" * 80)
+
+    def save_to_supabase(self, supabase_client: Client):
+        """Save metrics to Supabase database"""
+        try:
+            data = {
+                "total_conversation_time": self.get_total_conversation_time(),
+                "user_speaking_time": self.user_total_speaking_time,
+                "average_response_time": self.get_average_response_time(),
+                "user_turns": self.user_turn_count,
+                "agent_turns": self.agent_turn_count,
+                "total_turns": self.user_turn_count + self.agent_turn_count,
+                "vocabulary_diversity": self.get_vocabulary_diversity(),
+                "unique_words": len(self.unique_user_words),
+                "total_words": len(self.all_user_words),
+                "transcript_confidence": self.get_average_transcript_confidence(),
+                "grammar_error_rate": self.get_grammar_error_rate(),
+                "clarification_count": self.clarification_count,
+                "proper_answer_count": self.proper_answer_count,
+                "follow_up_count": self.follow_up_question_count,
+            }
+
+            logger.info("💾 Saving metrics to Supabase...")
+            result = supabase_client.table("syllabal_user_metrics").insert(data).execute()
+            logger.info(f"✅ Metrics saved successfully to Supabase: {result.data}")
+
+        except Exception as e:
+            logger.error(f"❌ Failed to save metrics to Supabase: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
 
 def prewarm(proc: agents.JobProcess):
     """Prewarm function to initialize VAD before agent starts"""
@@ -195,7 +243,9 @@ async def my_agent(ctx: agents.JobContext):
         vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
         stt=deepgram.STT(
             model="nova-3",
-            language="en",  # English conversation
+            # Enable multilingual code-switching across 10 languages
+            # (English, Spanish, French, German, Hindi, Russian, Portuguese, Japanese, Italian, Dutch)
+            language="multi",
         ),
         llm=openai.LLM(
             model=os.getenv("DO_MODEL_ID", "meta-llama/llama-3.3-70b-instruct"),
@@ -207,6 +257,10 @@ async def my_agent(ctx: agents.JobContext):
             model="sonic-3",
             #voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
             voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
+            # Note: Cartesia doesn't support automatic language switching in real-time
+            # The LLM will respond in the appropriate language (Spanish, French, etc.)
+            # and Cartesia will attempt to pronounce the text correctly even with language="en"
+            # For better pronunciation in other languages, consider using language-specific voices
             language="en",
             speed=float(os.getenv("CARTESIA_TTS_SPEED", "1.0")),
         ),
@@ -224,7 +278,7 @@ async def my_agent(ctx: agents.JobContext):
         # Event Handlers for Metrics Collection
         @session.on("user_input_transcribed")
         def on_user_transcribed(event):
-            """Capture user transcripts for vocabulary analysis"""
+            """Capture user transcripts for vocabulary analysis and language detection"""
             if event.is_final:
                 transcript = event.transcript
                 metrics.user_transcripts.append(transcript)
@@ -233,6 +287,14 @@ async def my_agent(ctx: agents.JobContext):
                 words = re.findall(r'\b\w+\b', transcript.lower())
                 metrics.all_user_words.extend(words)
                 metrics.unique_user_words.update(words)
+
+                # Track detected language if available
+                if hasattr(event, 'language') and event.language:
+                    detected_lang = event.language
+                    metrics.detected_languages.append(detected_lang)
+                    if detected_lang != metrics.current_language:
+                        logger.info(f"🌐 Language switch detected: {metrics.current_language} → {detected_lang}")
+                        metrics.current_language = detected_lang
 
                 logger.info(f"📝 User transcript captured: {transcript}")
 
@@ -319,6 +381,7 @@ async def my_agent(ctx: agents.JobContext):
             metrics.session_end_time = time.time()
             logger.info("🛑 Session closing, generating metrics summary...")
             metrics.print_summary()
+            metrics.save_to_supabase(supabase)
 
         logger.info("✅ Event handlers registered for metrics tracking")
 
