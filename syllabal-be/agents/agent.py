@@ -594,7 +594,7 @@ async def my_agent(ctx: agents.JobContext):
 
         # Agent greets first with context-aware greeting
         logger.info("👋 Agent speaking first greeting...")
-        greeting = f"Hello! You've chosen to practice {language} with a {scenario} scenario. Today we'll learn 5 essential {language} {scenario} words. Are you ready to start?"
+        greeting = f"Hey there! Let's chat about {scenario} in {language}. This should be fun! So, tell me, have you ever been in a {scenario} situation before?"
         await session.say(greeting, allow_interruptions=True)
 
     except Exception as e:
