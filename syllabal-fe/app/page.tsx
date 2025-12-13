@@ -1,6 +1,29 @@
-import { App } from '@/components/app';
-import { APP_CONFIG_DEFAULTS } from '@/app-config';
+import {
+  NavBar,
+  Hero,
+  ProblemSection,
+  EdgeSection,
+  HowItWorks,
+  Testimonials,
+  Pricing,
+  FAQ,
+  Footer,
+} from "@/components/landing";
 
 export default function Home() {
-  return <App appConfig={APP_CONFIG_DEFAULTS} />;
+  return (
+    <>
+      <NavBar />
+      <main>
+        <Hero />
+        <ProblemSection />
+        <EdgeSection />
+        <HowItWorks />
+        <Testimonials />
+        <Pricing />
+        <FAQ />
+      </main>
+      <Footer />
+    </>
+  );
 }

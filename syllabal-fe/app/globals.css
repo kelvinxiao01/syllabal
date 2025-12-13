@@ -1,8 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #F9FAFB;
+  --foreground: #111827;
+
+  /* Brand Colors */
+  --color-primary-red: #E07B67;
+  --color-soft-yellow: #FBDD8B;
+  --color-mint-green: #D4EDDA;
+  --color-light-purple: #E8D5F0;
+  --color-peach-cream: #FDEBD0;
+  --color-bg-off-white: #F9FAFB;
+  --color-neutral-dark: #111827;
+  --color-card-border: #000000;
 }
 
 @theme inline {
@@ -10,17 +20,31 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
+  --font-epilogue: var(--font-epilogue);
+  --font-lexend-mega: var(--font-lexend-mega);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Brand color aliases for Tailwind */
+  --color-coral: #E07B67;
+  --color-yellow: #FBDD8B;
+  --color-mint: #D4EDDA;
+  --color-purple: #E8D5F0;
+  --color-peach: #FDEBD0;
+  --color-off-white: #F9FAFB;
+  --color-dark: #111827;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-epilogue), Arial, Helvetica, sans-serif;
+}
+
+/* Smooth scroll behavior for anchor links */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Account for sticky header offset when scrolling to sections */
+section[id] {
+  scroll-margin-top: 80px;
 }
