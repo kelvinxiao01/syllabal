@@ -208,6 +208,7 @@ async def my_agent(ctx: agents.JobContext):
             #voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
             voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
             language="en",
+            speed=float(os.getenv("CARTESIA_TTS_SPEED", "0.85")),
         ),
             # Performance optimizations
             preemptive_generation=True,  # Start generating responses early for lower latency
