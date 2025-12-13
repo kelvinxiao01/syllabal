@@ -5,6 +5,7 @@ import re
 from typing import Dict, List, Set
 from dataclasses import dataclass, field
 from dotenv import load_dotenv
+from supabase import create_client, Client
 from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
 from livekit.agents.voice import room_io
@@ -13,6 +14,11 @@ from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT_2_0
 
 # Load environment variables
 load_dotenv()
+
+# Initialize Supabase client
+supabase_url = os.getenv("SUPABASE_URL")
+supabase_key = os.getenv("SUPABASE_SK")
+supabase: Client = create_client(supabase_url, supabase_key)
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -158,6 +164,35 @@ class ConversationMetrics:
             logger.info(f"  • Language detection: Not available (using default)")
 
         logger.info("=" * 80)
+
+    def save_to_supabase(self, supabase_client: Client):
+        """Save metrics to Supabase database"""
+        try:
+            data = {
+                "total_conversation_time": self.get_total_conversation_time(),
+                "user_speaking_time": self.user_total_speaking_time,
+                "average_response_time": self.get_average_response_time(),
+                "user_turns": self.user_turn_count,
+                "agent_turns": self.agent_turn_count,
+                "total_turns": self.user_turn_count + self.agent_turn_count,
+                "vocabulary_diversity": self.get_vocabulary_diversity(),
+                "unique_words": len(self.unique_user_words),
+                "total_words": len(self.all_user_words),
+                "transcript_confidence": self.get_average_transcript_confidence(),
+                "grammar_error_rate": self.get_grammar_error_rate(),
+                "clarification_count": self.clarification_count,
+                "proper_answer_count": self.proper_answer_count,
+                "follow_up_count": self.follow_up_question_count,
+            }
+
+            logger.info("💾 Saving metrics to Supabase...")
+            result = supabase_client.table("syllabal_user_metrics").insert(data).execute()
+            logger.info(f"✅ Metrics saved successfully to Supabase: {result.data}")
+
+        except Exception as e:
+            logger.error(f"❌ Failed to save metrics to Supabase: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
 
 def prewarm(proc: agents.JobProcess):
     """Prewarm function to initialize VAD before agent starts"""
@@ -346,6 +381,7 @@ async def my_agent(ctx: agents.JobContext):
             metrics.session_end_time = time.time()
             logger.info("🛑 Session closing, generating metrics summary...")
             metrics.print_summary()
+            metrics.save_to_supabase(supabase)
 
         logger.info("✅ Event handlers registered for metrics tracking")
 
