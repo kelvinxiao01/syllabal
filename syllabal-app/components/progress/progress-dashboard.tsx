@@ -1,43 +1,116 @@
 "use client";
 
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { MetricsCard } from "./metrics-card";
-import { SectionLabel } from "@/components/ui/section-label";
 import { Card, CardTitle, CardBody } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { staggerContainer } from "@/lib/motion";
+import type { AggregatedMetrics } from "@/lib/types/metrics";
 
-// Mock data for demonstration
-const mockMetrics = {
-  totalSessions: 3,
-  totalTime: "45 min",
-  uniqueWords: 120,
-  avgConfidence: "72%",
-  totalTurns: 74,
-  vocabularyDiversity: "0.68",
-};
+function formatDuration(seconds: number): string {
+  if (!seconds || seconds <= 0) return "0m";
+  const hours = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) {
+    return `${hours}h ${mins}m`;
+  }
+  return `${mins}m`;
+}
+
+function formatPercent(value: number): string {
+  if (!value && value !== 0) return "0%";
+  return `${Math.round(value * 100)}%`;
+}
+
+function formatDecimal(value: number): string {
+  if (!value && value !== 0) return "0.00";
+  return value.toFixed(2);
+}
 
 export function ProgressDashboard() {
+  const [metrics, setMetrics] = useState<AggregatedMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchMetrics = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/metrics/aggregate");
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to fetch metrics");
+      }
+
+      const data: AggregatedMetrics = await response.json();
+      setMetrics(data);
+    } catch (err) {
+      console.error("Error fetching metrics:", err);
+      setError(err instanceof Error ? err.message : "Failed to load progress data");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMetrics();
+  }, [fetchMetrics]);
+
+  if (loading) {
+    return (
+      <div className="space-y-8">
+        <h1 className="text-2xl font-bold text-dark">Your Progress</h1>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[...Array(6)].map((_, i) => (
+            <Card key={i} background="white" className="h-24 animate-pulse">
+              <div className="h-full bg-zinc-200/50 rounded-lg" />
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-8">
+        <h1 className="text-2xl font-bold text-dark">Your Progress</h1>
+        <Card background="peach" className="border-2 border-red-400">
+          <CardTitle className="text-lg text-red-600">Error Loading Progress</CardTitle>
+          <CardBody>
+            <p className="mb-4 text-dark/80">{error}</p>
+            <Button variant="primary" onClick={fetchMetrics}>
+              Retry
+            </Button>
+          </CardBody>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!metrics || metrics.totalSessions === 0) {
+    return (
+      <div className="space-y-8">
+        <h1 className="text-2xl font-bold text-dark">Your Progress</h1>
+        <Card background="yellow">
+          <CardTitle className="text-lg normal-case">No Sessions Yet</CardTitle>
+          <CardBody>
+            <p className="text-dark/80">
+              Complete your first conversation session to start tracking your progress.
+              Your metrics will appear here after each session.
+            </p>
+          </CardBody>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
-      {/* Demo data notice */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-dark">Your Progress</h1>
-        <SectionLabel>Demo Data</SectionLabel>
-      </div>
-
-      {/* Backend required notice */}
-      <Card background="yellow" className="border-yellow-600">
-        <CardTitle className="text-lg normal-case">
-          Full Analytics Coming Soon
-        </CardTitle>
-        <CardBody>
-          <p className="text-dark/80">
-            Progress tracking requires backend integration. The metrics below are
-            demonstration data. Once connected to Supabase, you&apos;ll see your real
-            conversation metrics here.
-          </p>
-        </CardBody>
-      </Card>
+      <h1 className="text-2xl font-bold text-dark">Your Progress</h1>
 
       {/* Metrics grid */}
       <motion.div
@@ -48,43 +121,43 @@ export function ProgressDashboard() {
       >
         <MetricsCard
           title="Total Sessions"
-          value={mockMetrics.totalSessions.toString()}
+          value={metrics.totalSessions.toString()}
           subtitle="conversations completed"
           background="mint"
           icon={<SessionIcon className="h-5 w-5 text-dark" />}
         />
         <MetricsCard
           title="Speaking Time"
-          value={mockMetrics.totalTime}
+          value={formatDuration(metrics.totalSpeakingTime)}
           subtitle="total practice time"
           background="peach"
           icon={<ClockIcon className="h-5 w-5 text-dark" />}
         />
         <MetricsCard
           title="Vocabulary"
-          value={mockMetrics.uniqueWords.toString()}
+          value={metrics.totalUniqueWords.toString()}
           subtitle="unique words used"
           background="purple"
           icon={<BookIcon className="h-5 w-5 text-dark" />}
         />
         <MetricsCard
           title="Confidence"
-          value={mockMetrics.avgConfidence}
+          value={formatPercent(metrics.avgConfidence)}
           subtitle="average score"
           background="yellow"
           icon={<StarIcon className="h-5 w-5 text-dark" />}
         />
         <MetricsCard
           title="Total Turns"
-          value={mockMetrics.totalTurns.toString()}
+          value={metrics.totalTurns.toString()}
           subtitle="conversation exchanges"
           background="white"
           icon={<ChatIcon className="h-5 w-5 text-dark" />}
         />
         <MetricsCard
           title="Diversity"
-          value={mockMetrics.vocabularyDiversity}
-          subtitle="vocabulary diversity ratio"
+          value={formatPercent(metrics.avgDiversity)}
+          subtitle="avg vocabulary diversity"
           background="mint"
           icon={<ChartIcon className="h-5 w-5 text-dark" />}
         />
