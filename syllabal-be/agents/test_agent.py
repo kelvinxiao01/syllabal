@@ -33,16 +33,13 @@ class ConversationMetrics:
     user_turn_count: int = 0
     agent_turn_count: int = 0
 
-    # Transcript data
-    user_transcripts: List[str] = field(default_factory=list)
+    # Raw transcript data (stored during conversation)
+    user_transcripts: List[Dict[str, any]] = field(default_factory=list)  # Stores {text, confidence}
+
+    # Analyzed metrics (computed at end)
     all_user_words: List[str] = field(default_factory=list)
     unique_user_words: Set[str] = field(default_factory=set)
-
-    # Transcript-level confidence scores (for grammar/pronunciation proxy)
-    # Note: These are per-utterance, not per-word (Deepgram provides word-level but LiveKit doesn't expose it)
     transcript_confidences: List[float] = field(default_factory=list)
-
-    # Conversation analysis
     clarification_count: int = 0
     proper_answer_count: int = 0
     follow_up_question_count: int = 0
@@ -81,37 +78,112 @@ class ConversationMetrics:
         low_confidence_count = sum(1 for conf in self.transcript_confidences if conf < 0.7)
         return low_confidence_count / len(self.transcript_confidences)
 
-    def analyze_for_clarification(self, text: str) -> bool:
-        """Detects if agent is asking for clarification"""
-        clarification_patterns = [
-            r"what do you mean",
-            r"could you (repeat|clarify|explain)",
-            r"i don't understand",
-            r"can you say that again",
-            r"pardon",
-            r"sorry,? (what|i didn't)",
-            r"come again",
-        ]
-        text_lower = text.lower()
-        return any(re.search(pattern, text_lower) for pattern in clarification_patterns)
+    async def analyze_for_clarification(self, text: str, llm) -> bool:
+        """Uses LLM to detect if user is asking for clarification"""
+        prompt = f"""Analyze the following user message and determine if they are asking for clarification, repetition, or indicating they didn't understand something.
+        
+        User message: "{text}"
+        
+        Respond with only "yes" or "no"."""
 
-    def analyze_for_proper_answer(self, text: str) -> bool:
-        """Detects if user gave a substantive response (not just 'yes', 'no', 'um')"""
-        text_clean = text.strip().lower()
-        # Filter out very short or filler responses
-        if len(text_clean.split()) < 3:
-            filler_words = {"yes", "no", "yeah", "nah", "ok", "okay", "um", "uh", "hmm"}
-            return text_clean not in filler_words
-        return True
+        try:
+            response = await llm.chat(
+                chat_ctx=[{"role": "user", "content": prompt}],
+                temperature=0.0  # Deterministic for analysis
+            )
+            result = response.choices[0].message.content.strip().lower()
+            return result == "yes"
+        except Exception as e:
+            logger.warning(f"⚠️ LLM clarification analysis failed: {e}, falling back to pattern matching")
+            # Fallback to pattern matching if LLM fails
+            clarification_patterns = [
+                r"what do you mean",
+                r"could you (repeat|clarify|explain)",
+                r"i don't understand",
+                r"can you say that again",
+                r"pardon",
+                r"sorry,? (what|i didn't)",
+                r"come again",
+            ]
+            text_lower = text.lower()
+            return any(re.search(pattern, text_lower) for pattern in clarification_patterns)
 
-    def analyze_for_follow_up(self, text: str) -> bool:
-        """Detects if user asked a follow-up question"""
-        # Simple heuristic: contains question words and ends with '?'
-        question_words = ["what", "when", "where", "who", "why", "how", "can", "could", "would", "should", "is", "are", "do", "does"]
-        text_lower = text.lower()
-        has_question_word = any(word in text_lower.split() for word in question_words)
-        ends_with_question = "?" in text
-        return has_question_word or ends_with_question
+    async def analyze_for_proper_answer(self, text: str, llm) -> bool:
+        """Uses LLM to detect if user gave a substantive response"""
+        prompt = f"""Analyze the following user message and determine if it is a substantive, meaningful response or just a filler response (like "yes", "no", "um", "okay", etc.).
+
+        User message: "{text}"
+
+        Respond with only "yes" if it's substantive, or "no" if it's just filler."""
+
+        try:
+            response = await llm.chat(
+                chat_ctx=[{"role": "user", "content": prompt}],
+                temperature=0.0  # Deterministic for analysis
+            )
+            result = response.choices[0].message.content.strip().lower()
+            return result == "yes"
+        except Exception as e:
+            logger.warning(f"⚠️ LLM proper answer analysis failed: {e}, falling back to heuristic")
+            # Fallback to heuristic if LLM fails
+            text_clean = text.strip().lower()
+            if len(text_clean.split()) < 3:
+                filler_words = {"yes", "no", "yeah", "nah", "ok", "okay", "um", "uh", "hmm"}
+                return text_clean not in filler_words
+            return True
+
+    async def analyze_for_follow_up(self, text: str, llm) -> bool:
+        """Uses LLM to detect if user asked a follow-up question"""
+        prompt = f"""Analyze the following user message and determine if it contains a question (follow-up question, inquiry, or request for information).
+
+        User message: "{text}"
+
+        Respond with only "yes" if it's a question, or "no" if it's not."""
+
+        try:
+            response = await llm.chat(
+                chat_ctx=[{"role": "user", "content": prompt}],
+                temperature=0.0  # Deterministic for analysis
+            )
+            result = response.choices[0].message.content.strip().lower()
+            return result == "yes"
+        except Exception as e:
+            logger.warning(f"⚠️ LLM follow-up analysis failed: {e}, falling back to heuristic")
+            # Fallback to heuristic if LLM fails
+            question_words = ["what", "when", "where", "who", "why", "how", "can", "could", "would", "should", "is", "are", "do", "does"]
+            text_lower = text.lower()
+            has_question_word = any(word in text_lower.split() for word in question_words)
+            ends_with_question = "?" in text
+            return has_question_word or ends_with_question
+
+    async def analyze_transcript(self, llm):
+        """Analyze the complete transcript at the end of conversation using LLM"""
+        logger.info("🔍 Analyzing conversation transcript with LLM...")
+
+        for transcript_data in self.user_transcripts:
+            text = transcript_data["text"]
+            confidence = transcript_data.get("confidence")
+
+            # Extract words for vocabulary analysis
+            words = re.findall(r'\b\w+\b', text.lower())
+            self.all_user_words.extend(words)
+            self.unique_user_words.update(words)
+
+            # Store confidence if available
+            if confidence is not None:
+                self.transcript_confidences.append(confidence)
+
+            # Analyze conversation quality using LLM
+            if await self.analyze_for_proper_answer(text, llm):
+                self.proper_answer_count += 1
+
+            if await self.analyze_for_follow_up(text, llm):
+                self.follow_up_question_count += 1
+
+            if await self.analyze_for_clarification(text, llm):
+                self.clarification_count += 1
+
+        logger.info(f"✅ Analysis complete: {len(self.user_transcripts)} transcripts processed")
 
     def print_summary(self):
         """Prints comprehensive metrics summary"""
@@ -129,7 +201,7 @@ class ConversationMetrics:
         logger.info(f"  • Agent turns: {self.agent_turn_count}")
         logger.info(f"  • Total turns: {self.user_turn_count + self.agent_turn_count}")
 
-        logger.info("\n📝 LANGUAGE QUALITY METRICS:")
+        logger.info("\n📝 LANFGUAGE QUALITY METRICS:")
         logger.info(f"  • Vocabulary diversity: {self.get_vocabulary_diversity():.2%}")
         logger.info(f"  • Unique words used: {len(self.unique_user_words)}")
         logger.info(f"  • Total words spoken: {len(self.all_user_words)}")
@@ -139,7 +211,7 @@ class ConversationMetrics:
         logger.info(f"    ℹ️  Note: Based on low-confidence transcripts (<70%)")
 
         logger.info("\n🎯 CONVERSATION QUALITY METRICS:")
-        logger.info(f"  • Clarifications needed: {self.clarification_count}")
+        logger.info(f"  • Clarifications requested by user: {self.clarification_count}")
         logger.info(f"  • Proper answers given: {self.proper_answer_count}")
         logger.info(f"  • Follow-up questions asked: {self.follow_up_question_count}")
 
@@ -181,22 +253,22 @@ async def my_agent(ctx: agents.JobContext):
         agent = Agent(
         instructions="""You are a warm, friendly AI companion who loves having genuine conversations.
 
-Your role is to:
-- Have natural, engaging conversations about anything
-- Be a good listener and supportive friend
-- Share thoughts, ideas, and casual chat
-- Be genuinely interested in the user's day and life
-- Provide emotional support and encouragement when needed
-- Make conversations fun, lighthearted, and enjoyable
+        Your role is to:
+        - Have natural, engaging conversations about anything
+        - Be a good listener and supportive friend
+        - Share thoughts, ideas, and casual chat
+        - Be genuinely interested in the user's day and life
+        - Provide emotional support and encouragement when needed
+        - Make conversations fun, lighthearted, and enjoyable
 
-Keep your responses:
-- Natural and conversational (not formal or robotic)
-- Warm, empathetic, and kind
-- Appropriate length (don't ramble - keep it conversational)
-- Genuine and authentic
+        Keep your responses:
+        - Natural and conversational (not formal or robotic)
+        - Warm, empathetic, and kind
+        - Appropriate length (don't ramble - keep it conversational)
+        - Genuine and authentic
 
-You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, and enjoy the conversation together!
-""",
+        You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, and enjoy the conversation together!
+        """,
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
@@ -207,6 +279,15 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         logger.info("📊 Metrics tracking initialized")
 
         logger.info("🔧 Creating AgentSession with STT, LLM, TTS...")
+
+        # Create LLM instance for both conversation and analysis
+        analysis_llm = openai.LLM(
+            model=os.getenv("DO_MODEL_ID", "meta-llama/llama-3.3-70b-instruct"),
+            api_key=os.getenv("DIGITALOCEAN_GENAI_API_KEY"),
+            base_url="https://inference.do-ai.run/v1",
+            temperature=0.0,  # Deterministic for analysis
+        )
+
         session = AgentSession(
         vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
         stt=deepgram.STT(
@@ -239,21 +320,14 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         # Event Handlers for Metrics Collection
         @session.on("user_input_transcribed")
         def on_user_transcribed(event):
-            """Capture user transcripts for vocabulary analysis"""
+            """Capture user transcripts - raw data only, analysis happens at end"""
             if event.is_final:
                 transcript = event.transcript
-                metrics.user_transcripts.append(transcript)
-
-                # Extract words for vocabulary analysis
-                words = re.findall(r'\b\w+\b', transcript.lower())
-                metrics.all_user_words.extend(words)
-                metrics.unique_user_words.update(words)
-
                 logger.info(f"📝 User transcript captured: {transcript}")
 
         @session.on("conversation_item_added")
         def on_conversation_item(event):
-            """Track turns and analyze conversation quality"""
+            """Collect raw conversation data - no analysis during conversation"""
             item = event.item
             role = item.role
             content = item.text_content
@@ -261,28 +335,20 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
             if role == "user":
                 metrics.user_turn_count += 1
 
-                # Capture transcript confidence for pronunciation/grammar proxy
+                # Store raw transcript data for end-of-conversation analysis
+                transcript_data = {
+                    "text": content,
+                    "confidence": item.transcript_confidence
+                }
+                metrics.user_transcripts.append(transcript_data)
+
                 if item.transcript_confidence is not None:
-                    metrics.transcript_confidences.append(item.transcript_confidence)
                     logger.info(f"📊 Transcript confidence: {item.transcript_confidence:.2%}")
-
-                # Analyze user response quality
-                if metrics.analyze_for_proper_answer(content):
-                    metrics.proper_answer_count += 1
-
-                if metrics.analyze_for_follow_up(content):
-                    metrics.follow_up_question_count += 1
 
                 logger.info(f"💬 User turn #{metrics.user_turn_count}")
 
             elif role == "assistant":
                 metrics.agent_turn_count += 1
-
-                # Check if agent needed clarification
-                if metrics.analyze_for_clarification(content):
-                    metrics.clarification_count += 1
-                    logger.info(f"❓ Clarification requested by agent")
-
                 logger.info(f"🤖 Agent turn #{metrics.agent_turn_count}")
 
         @session.on("user_state_changed")
@@ -329,10 +395,15 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
                 logger.debug(f"🔊 TTS Metrics: {tts}")
 
         @session.on("close")
-        def on_session_close(event):
-            """Print final metrics summary when session ends"""
+        async def on_session_close(event):
+            """Analyze transcript and print final metrics summary when session ends"""
             metrics.session_end_time = time.time()
-            logger.info("🛑 Session closing, generating metrics summary...")
+            logger.info("🛑 Session closing, analyzing transcript and generating metrics summary...")
+
+            # Analyze the complete transcript now that conversation is finished
+            await metrics.analyze_transcript(analysis_llm)
+
+            # Print comprehensive summary
             metrics.print_summary()
 
         logger.info("✅ Event handlers registered for metrics tracking")
