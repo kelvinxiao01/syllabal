@@ -9,6 +9,7 @@ from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
 from livekit.agents.voice import room_io
 from livekit.plugins import deepgram, cartesia, openai, silero, noise_cancellation
+from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT
 
 # Load environment variables
 load_dotenv()
@@ -179,24 +180,7 @@ async def my_agent(ctx: agents.JobContext):
     try:
         logger.info("🤖 Creating Agent with instructions...")
         agent = Agent(
-        instructions="""You are a warm, friendly AI companion who loves having genuine conversations.
-
-Your role is to:
-- Have natural, engaging conversations about anything
-- Be a good listener and supportive friend
-- Share thoughts, ideas, and casual chat
-- Be genuinely interested in the user's day and life
-- Provide emotional support and encouragement when needed
-- Make conversations fun, lighthearted, and enjoyable
-
-Keep your responses:
-- Natural and conversational (not formal or robotic)
-- Warm, empathetic, and kind
-- Appropriate length (don't ramble - keep it conversational)
-- Genuine and authentic
-
-You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, and enjoy the conversation together!
-""",
+            instructions=LANGUAGE_TUTOR_PROMPT,
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
