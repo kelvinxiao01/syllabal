@@ -17,6 +17,7 @@ from .french_lesson import (
     FRENCH_TUTOR_FAMILY,
     FRENCH_TUTOR_RESTAURANT,
 )
+from .prompt_selector import get_prompt_and_language, VALID_LANGUAGES, VALID_SCENARIOS
 
 __all__ = [
     "LANGUAGE_TUTOR_PROMPT",
@@ -32,4 +33,7 @@ __all__ = [
     "FRENCH_TUTOR_TRAVEL",
     "FRENCH_TUTOR_FAMILY",
     "FRENCH_TUTOR_RESTAURANT",
+    "get_prompt_and_language",
+    "VALID_LANGUAGES",
+    "VALID_SCENARIOS",
 ]

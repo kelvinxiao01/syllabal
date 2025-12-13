@@ -5,6 +5,18 @@ import {
   type VideoGrant,
 } from "livekit-server-sdk";
 
+// Valid language and scenario values
+const VALID_LANGUAGES = ["spanish", "french"] as const;
+const VALID_SCENARIOS = ["restaurant", "family", "travel"] as const;
+
+type Language = (typeof VALID_LANGUAGES)[number];
+type Scenario = (typeof VALID_SCENARIOS)[number];
+
+interface RequestBody {
+  language: Language;
+  scenario: Scenario;
+}
+
 type ConnectionDetails = {
   serverUrl: string;
   roomName: string;
@@ -18,8 +30,25 @@ const LIVEKIT_URL = process.env.LIVEKIT_URL;
 
 export const revalidate = 0;
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    // Parse and validate request body
+    const body: RequestBody = await request.json();
+
+    if (!body.language || !VALID_LANGUAGES.includes(body.language)) {
+      return NextResponse.json(
+        { error: `Invalid language. Must be one of: ${VALID_LANGUAGES.join(", ")}` },
+        { status: 400 }
+      );
+    }
+
+    if (!body.scenario || !VALID_SCENARIOS.includes(body.scenario)) {
+      return NextResponse.json(
+        { error: `Invalid scenario. Must be one of: ${VALID_SCENARIOS.join(", ")}` },
+        { status: 400 }
+      );
+    }
+
     // Validate environment variables
     if (LIVEKIT_URL === undefined) {
       throw new Error("LIVEKIT_URL is not defined");
@@ -36,9 +65,16 @@ export async function POST() {
     const participantIdentity = `voice_assistant_user_${Math.floor(Math.random() * 10_000)}`;
     const roomName = `voice_assistant_room_${Math.floor(Math.random() * 10_000)}`;
 
-    // Create participant token
+    // Create participant token with session attributes
     const participantToken = await createParticipantToken(
-      { identity: participantIdentity, name: participantName },
+      {
+        identity: participantIdentity,
+        name: participantName,
+        attributes: {
+          "session.language": body.language,
+          "session.scenario": body.scenario,
+        },
+      },
       roomName
     );
 

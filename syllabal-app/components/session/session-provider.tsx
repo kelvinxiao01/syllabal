@@ -58,6 +58,11 @@ export function SessionProvider() {
 
   // Handle connect to LiveKit
   const handleConnect = useCallback(async () => {
+    if (!selectedLanguage || !selectedScenario) {
+      setError("Language and scenario must be selected");
+      return;
+    }
+
     setConnecting(true);
     setError(null);
 
@@ -67,6 +72,10 @@ export function SessionProvider() {
         headers: {
           "Content-Type": "application/json",
         },
+        body: JSON.stringify({
+          language: selectedLanguage,
+          scenario: selectedScenario,
+        }),
       });
 
       if (!response.ok) {
@@ -83,7 +92,7 @@ export function SessionProvider() {
       setStep("error");
       setConnecting(false);
     }
-  }, []);
+  }, [selectedLanguage, selectedScenario]);
 
   // Handle disconnect - reset to language selection
   const handleDisconnect = useCallback(() => {
