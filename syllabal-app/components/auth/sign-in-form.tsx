@@ -23,7 +23,7 @@ export function SignInForm() {
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     if (validateCredentials(username, password)) {
-      setAuthenticated(true);
+      setAuthenticated(true, username);
       router.push("/");
     } else {
       setError("Invalid username or password");

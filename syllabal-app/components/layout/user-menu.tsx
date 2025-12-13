@@ -5,9 +5,12 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
 
 export function UserMenu() {
-  const { logout } = useAuth();
+  const { logout, username } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Get first letter of username, fallback to "U" if no username
+  const userInitial = username ? username.charAt(0).toUpperCase() : "U";
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -42,14 +45,14 @@ export function UserMenu() {
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <span className="text-sm font-bold">U</span>
+        <span className="text-sm font-bold">{userInitial}</span>
       </button>
 
       {isOpen && (
         <div className="absolute right-0 mt-2 w-48 rounded-xl border-2 border-black bg-white p-2 shadow-lg">
           <div className="mb-2 border-b border-zinc-200 px-3 pb-2">
             <p className="text-sm font-medium text-dark">Logged in as</p>
-            <p className="text-xs text-zinc-500">braregorn</p>
+            <p className="text-xs text-zinc-500">{username || "User"}</p>
           </div>
           <Button
             variant="ghost"
