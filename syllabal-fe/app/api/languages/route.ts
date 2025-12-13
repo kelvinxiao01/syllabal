@@ -8,7 +8,7 @@ export async function GET() {
     // Fetch the 3 latest rows' language column from syllabal_user_metrics table
     const { data, error } = await supabase
       .from('syllabal_user_metrics')
-      .select('language')
+      .select('language, created_at, total_conversation_time, total_turns')
       .order('created_at', { ascending: false })
       .limit(3);
 
