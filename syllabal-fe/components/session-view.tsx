@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   useVoiceAssistant,
   useRoomInfo,
@@ -25,23 +25,29 @@ export function SessionView({ appConfig, onDisconnect }: SessionViewProps) {
     onlySubscribed: true,
   });
 
-  const agentVideoTrack = tracks.find(
-    (trackRef) => trackRef.participant.isAgent
+  // Memoize the agent video track to prevent unnecessary re-renders
+  const agentVideoTrack = useMemo(
+    () => tracks.find((trackRef) => trackRef.participant.isAgent),
+    [tracks]
   );
 
-  // Attach video track to video element
+  // Extract the actual track for the useEffect dependency
+  const videoTrack = agentVideoTrack?.publication?.track;
+
+  // Attach video track to video element (only when track changes)
   useEffect(() => {
-    if (videoRef.current && agentVideoTrack?.publication) {
-      agentVideoTrack.publication.track?.attach(videoRef.current);
+    if (videoRef.current && videoTrack) {
+      videoTrack.attach(videoRef.current);
     }
     return () => {
-      if (agentVideoTrack?.publication) {
-        agentVideoTrack.publication.track?.detach();
+      if (videoTrack) {
+        videoTrack.detach();
       }
     };
-  }, [agentVideoTrack]);
+  }, [videoTrack]);
 
-  const getStateDisplay = () => {
+  // Memoize state display to prevent recreation on every render
+  const stateDisplay = useMemo(() => {
     switch (state) {
       case 'disconnected':
         return 'Disconnected';
@@ -58,7 +64,12 @@ export function SessionView({ appConfig, onDisconnect }: SessionViewProps) {
       default:
         return 'Connected';
     }
-  };
+  }, [state]);
+
+  // Memoize disconnect handler
+  const handleDisconnect = useCallback(() => {
+    onDisconnect?.();
+  }, [onDisconnect]);
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center bg-zinc-950">
@@ -108,7 +119,7 @@ export function SessionView({ appConfig, onDisconnect }: SessionViewProps) {
             }`}
           />
           <span className="text-sm font-medium text-white">
-            {getStateDisplay()}
+            {stateDisplay}
           </span>
         </div>
         {roomName && (
@@ -121,7 +132,7 @@ export function SessionView({ appConfig, onDisconnect }: SessionViewProps) {
         <Button
           variant="destructive"
           size="lg"
-          onClick={onDisconnect}
+          onClick={handleDisconnect}
           className="min-w-48"
         >
           End Call

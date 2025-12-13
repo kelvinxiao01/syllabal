@@ -3,7 +3,7 @@ import logging
 from dotenv import load_dotenv
 from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
-from livekit.plugins import anam, deepgram, cartesia, openai, silero
+from livekit.plugins import anam, deepgram, cartesia, openai, silero, noise_cancellation
 
 # Load environment variables
 load_dotenv()
