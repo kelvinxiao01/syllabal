@@ -1,0 +1,5 @@
+# Claude Code
+.claude/
+
+# Node modules
+node_modules/

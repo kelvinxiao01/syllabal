@@ -9,7 +9,7 @@ from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
 from livekit.agents.voice import room_io
 from livekit.plugins import deepgram, cartesia, openai, silero, noise_cancellation
-from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT
+from prompts.language_tutor import LANGUAGE_TUTOR_PROMPT_2_0
 
 # Load environment variables
 load_dotenv()
@@ -180,7 +180,7 @@ async def my_agent(ctx: agents.JobContext):
     try:
         logger.info("🤖 Creating Agent with instructions...")
         agent = Agent(
-            instructions=LANGUAGE_TUTOR_PROMPT,
+            instructions=LANGUAGE_TUTOR_PROMPT_2_0,
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
@@ -208,6 +208,7 @@ async def my_agent(ctx: agents.JobContext):
             #voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
             voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
             language="en",
+            speed=float(os.getenv("CARTESIA_TTS_SPEED", "0.85")),
         ),
             # Performance optimizations
             preemptive_generation=True,  # Start generating responses early for lower latency
