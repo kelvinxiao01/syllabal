@@ -1,5 +1,9 @@
 import os
 import logging
+import time
+import re
+from typing import Dict, List, Set
+from dataclasses import dataclass, field
 from dotenv import load_dotenv
 from livekit import agents
 from livekit.agents import AgentServer, AgentSession, Agent, cli
@@ -11,6 +15,135 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
+
+
+@dataclass
+class ConversationMetrics:
+    """Tracks comprehensive conversation metrics"""
+
+    # Time-based metrics
+    session_start_time: float = 0.0
+    session_end_time: float = 0.0
+    user_speaking_start: float = 0.0
+    user_total_speaking_time: float = 0.0
+    agent_finish_speaking_time: float = 0.0
+    response_times: List[float] = field(default_factory=list)
+
+    # Turn counting
+    user_turn_count: int = 0
+    agent_turn_count: int = 0
+
+    # Transcript data
+    user_transcripts: List[str] = field(default_factory=list)
+    all_user_words: List[str] = field(default_factory=list)
+    unique_user_words: Set[str] = field(default_factory=set)
+
+    # Transcript-level confidence scores (for grammar/pronunciation proxy)
+    # Note: These are per-utterance, not per-word (Deepgram provides word-level but LiveKit doesn't expose it)
+    transcript_confidences: List[float] = field(default_factory=list)
+
+    # Conversation analysis
+    clarification_count: int = 0
+    proper_answer_count: int = 0
+    follow_up_question_count: int = 0
+
+    def get_total_conversation_time(self) -> float:
+        """Returns total conversation time in seconds"""
+        if self.session_end_time == 0:
+            return time.time() - self.session_start_time
+        return self.session_end_time - self.session_start_time
+
+    def get_average_response_time(self) -> float:
+        """Returns average user response time in seconds"""
+        if not self.response_times:
+            return 0.0
+        return sum(self.response_times) / len(self.response_times)
+
+    def get_vocabulary_diversity(self) -> float:
+        """Returns vocabulary diversity ratio (unique words / total words)"""
+        if not self.all_user_words:
+            return 0.0
+        return len(self.unique_user_words) / len(self.all_user_words)
+
+    def get_average_transcript_confidence(self) -> float:
+        """Returns average transcript confidence as proxy for pronunciation accuracy
+        Note: This is per-utterance confidence, not per-word"""
+        if not self.transcript_confidences:
+            return 0.0
+        return sum(self.transcript_confidences) / len(self.transcript_confidences)
+
+    def get_grammar_error_rate(self) -> float:
+        """Returns estimated grammar error rate based on low confidence scores
+        Note: Uses transcript-level confidence as a proxy"""
+        if not self.transcript_confidences:
+            return 0.0
+        # Consider transcripts with confidence < 0.7 as potential errors
+        low_confidence_count = sum(1 for conf in self.transcript_confidences if conf < 0.7)
+        return low_confidence_count / len(self.transcript_confidences)
+
+    def analyze_for_clarification(self, text: str) -> bool:
+        """Detects if agent is asking for clarification"""
+        clarification_patterns = [
+            r"what do you mean",
+            r"could you (repeat|clarify|explain)",
+            r"i don't understand",
+            r"can you say that again",
+            r"pardon",
+            r"sorry,? (what|i didn't)",
+            r"come again",
+        ]
+        text_lower = text.lower()
+        return any(re.search(pattern, text_lower) for pattern in clarification_patterns)
+
+    def analyze_for_proper_answer(self, text: str) -> bool:
+        """Detects if user gave a substantive response (not just 'yes', 'no', 'um')"""
+        text_clean = text.strip().lower()
+        # Filter out very short or filler responses
+        if len(text_clean.split()) < 3:
+            filler_words = {"yes", "no", "yeah", "nah", "ok", "okay", "um", "uh", "hmm"}
+            return text_clean not in filler_words
+        return True
+
+    def analyze_for_follow_up(self, text: str) -> bool:
+        """Detects if user asked a follow-up question"""
+        # Simple heuristic: contains question words and ends with '?'
+        question_words = ["what", "when", "where", "who", "why", "how", "can", "could", "would", "should", "is", "are", "do", "does"]
+        text_lower = text.lower()
+        has_question_word = any(word in text_lower.split() for word in question_words)
+        ends_with_question = "?" in text
+        return has_question_word or ends_with_question
+
+    def print_summary(self):
+        """Prints comprehensive metrics summary"""
+        logger.info("=" * 80)
+        logger.info("📊 CONVERSATION METRICS SUMMARY")
+        logger.info("=" * 80)
+
+        logger.info("\n⏱️  TIME METRICS:")
+        logger.info(f"  • Total conversation time: {self.get_total_conversation_time():.2f}s")
+        logger.info(f"  • User speaking time: {self.user_total_speaking_time:.2f}s")
+        logger.info(f"  • Average response time: {self.get_average_response_time():.2f}s")
+
+        logger.info("\n💬 TURN METRICS:")
+        logger.info(f"  • User turns: {self.user_turn_count}")
+        logger.info(f"  • Agent turns: {self.agent_turn_count}")
+        logger.info(f"  • Total turns: {self.user_turn_count + self.agent_turn_count}")
+
+        logger.info("\n📝 LANGUAGE QUALITY METRICS:")
+        logger.info(f"  • Vocabulary diversity: {self.get_vocabulary_diversity():.2%}")
+        logger.info(f"  • Unique words used: {len(self.unique_user_words)}")
+        logger.info(f"  • Total words spoken: {len(self.all_user_words)}")
+        logger.info(f"  • Avg transcript confidence (pronunciation proxy): {self.get_average_transcript_confidence():.2%}")
+        logger.info(f"    ℹ️  Note: Per-utterance confidence, not per-word")
+        logger.info(f"  • Grammar error rate (estimated): {self.get_grammar_error_rate():.2%}")
+        logger.info(f"    ℹ️  Note: Based on low-confidence transcripts (<70%)")
+
+        logger.info("\n🎯 CONVERSATION QUALITY METRICS:")
+        logger.info(f"  • Clarifications needed: {self.clarification_count}")
+        logger.info(f"  • Proper answers given: {self.proper_answer_count}")
+        logger.info(f"  • Follow-up questions asked: {self.follow_up_question_count}")
+
+        logger.info("=" * 80)
 
 def prewarm(proc: agents.JobProcess):
     """Prewarm function to initialize VAD before agent starts"""
@@ -68,6 +201,11 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         )
         logger.info("✅ Agent created successfully")
 
+        # Initialize metrics tracker
+        metrics = ConversationMetrics()
+        metrics.session_start_time = time.time()
+        logger.info("📊 Metrics tracking initialized")
+
         logger.info("🔧 Creating AgentSession with STT, LLM, TTS...")
         session = AgentSession(
         vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
@@ -83,7 +221,8 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         ),
         tts=cartesia.TTS(
             model="sonic-3",
-            voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
+            #voice="e8a863c6-22c7-4671-86ca-91cacffc038d",  # Friendly, clear voice
+            voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
             language="en",
         ),
             # Performance optimizations
@@ -96,6 +235,107 @@ You're not a teacher or assistant - you're a friend. Just listen, chat, laugh, a
         logger.info("✅ AgentSession created successfully")
         logger.info("🎧 Noise cancellation: BVC enabled")
         logger.info("⚡ Preemptive generation: enabled")
+
+        # Event Handlers for Metrics Collection
+        @session.on("user_input_transcribed")
+        def on_user_transcribed(event):
+            """Capture user transcripts for vocabulary analysis"""
+            if event.is_final:
+                transcript = event.transcript
+                metrics.user_transcripts.append(transcript)
+
+                # Extract words for vocabulary analysis
+                words = re.findall(r'\b\w+\b', transcript.lower())
+                metrics.all_user_words.extend(words)
+                metrics.unique_user_words.update(words)
+
+                logger.info(f"📝 User transcript captured: {transcript}")
+
+        @session.on("conversation_item_added")
+        def on_conversation_item(event):
+            """Track turns and analyze conversation quality"""
+            item = event.item
+            role = item.role
+            content = item.text_content
+
+            if role == "user":
+                metrics.user_turn_count += 1
+
+                # Capture transcript confidence for pronunciation/grammar proxy
+                if item.transcript_confidence is not None:
+                    metrics.transcript_confidences.append(item.transcript_confidence)
+                    logger.info(f"📊 Transcript confidence: {item.transcript_confidence:.2%}")
+
+                # Analyze user response quality
+                if metrics.analyze_for_proper_answer(content):
+                    metrics.proper_answer_count += 1
+
+                if metrics.analyze_for_follow_up(content):
+                    metrics.follow_up_question_count += 1
+
+                logger.info(f"💬 User turn #{metrics.user_turn_count}")
+
+            elif role == "assistant":
+                metrics.agent_turn_count += 1
+
+                # Check if agent needed clarification
+                if metrics.analyze_for_clarification(content):
+                    metrics.clarification_count += 1
+                    logger.info(f"❓ Clarification requested by agent")
+
+                logger.info(f"🤖 Agent turn #{metrics.agent_turn_count}")
+
+        @session.on("user_state_changed")
+        def on_user_state_changed(event):
+            """Track user speaking time and response timing"""
+            if event.new_state == "speaking":
+                # User started speaking
+                metrics.user_speaking_start = time.time()
+
+                # Calculate response time (time from agent finishing to user starting)
+                if metrics.agent_finish_speaking_time > 0:
+                    response_time = metrics.user_speaking_start - metrics.agent_finish_speaking_time
+                    metrics.response_times.append(response_time)
+                    logger.info(f"⏱️  User response time: {response_time:.2f}s")
+
+            elif event.old_state == "speaking":
+                # User stopped speaking
+                if metrics.user_speaking_start > 0:
+                    speaking_duration = time.time() - metrics.user_speaking_start
+                    metrics.user_total_speaking_time += speaking_duration
+                    logger.info(f"🎤 User spoke for {speaking_duration:.2f}s")
+
+        @session.on("agent_state_changed")
+        def on_agent_state_changed(event):
+            """Track when agent finishes speaking for response time calculation"""
+            if event.old_state == "speaking" and event.new_state != "speaking":
+                # Agent finished speaking
+                metrics.agent_finish_speaking_time = time.time()
+
+        @session.on("metrics_collected")
+        def on_metrics_collected(event):
+            """Log built-in LiveKit/Deepgram metrics"""
+            # Access STT metrics if available (includes word confidence scores from Deepgram)
+            if hasattr(event.metrics, 'stt_metrics'):
+                stt = event.metrics.stt_metrics
+                logger.debug(f"🎧 STT Metrics: {stt}")
+
+            if hasattr(event.metrics, 'llm_metrics'):
+                llm = event.metrics.llm_metrics
+                logger.debug(f"🧠 LLM Metrics: {llm}")
+
+            if hasattr(event.metrics, 'tts_metrics'):
+                tts = event.metrics.tts_metrics
+                logger.debug(f"🔊 TTS Metrics: {tts}")
+
+        @session.on("close")
+        def on_session_close(event):
+            """Print final metrics summary when session ends"""
+            metrics.session_end_time = time.time()
+            logger.info("🛑 Session closing, generating metrics summary...")
+            metrics.print_summary()
+
+        logger.info("✅ Event handlers registered for metrics tracking")
 
         logger.info("🎙️ Starting agent session (activating STT, LLM, TTS pipeline)...")
         await session.start(
