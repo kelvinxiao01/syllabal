@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProductRequirementsDocument>
+  <Metadata>
+    <Title>Syllabal App</Title>
+    <Version>0.1</Version>
+    <Status>Draft</Status>
+    <LastUpdated>2025-12-13</LastUpdated>
+    <Owner>TBD</Owner>
+  </Metadata>
+
+  <Overview>
+    <Product>Syllabal App</Product>
+    <Description>
+      The main Syllabal application where users practice language learning with AI-powered
+      conversation practice and receive live feedback and coaching.
+    </Description>
+    <Domain>app.syllabal.com</Domain>
+    <RelatedProjects>
+      <Project>syllabal-fe (Marketing landing page at syllabal.com)</Project>
+      <Project>syllabal-be (Python backend with LiveKit integration)</Project>
+    </RelatedProjects>
+  </Overview>
+
+  <TechnicalContext>
+    <Stack>
+      <Note>TBD - To be determined during app development phase</Note>
+    </Stack>
+    <Hosting>
+      <Platform>Vercel (planned)</Platform>
+      <Subdomain>app.syllabal.com</Subdomain>
+    </Hosting>
+  </TechnicalContext>
+
+  <Authentication>
+    <CurrentState>
+      <Description>
+        Temporary hardcoded authentication for hackathon/demo purposes.
+        This will be replaced with proper authentication in future iterations.
+      </Description>
+      <SignInPage>
+        <Route>/sign-in (or similar)</Route>
+        <TemporaryCredentials>
+          <Username>braregorn</Username>
+          <Password>FRANCKhackathon1!</Password>
+          <Note>Hardcoded for hackathon demo - replace with real auth later</Note>
+        </TemporaryCredentials>
+        <UIRequirements>
+          <Style>Match neobrutalist design language from marketing site</Style>
+          <Elements>
+            <Element>Username input field</Element>
+            <Element>Password input field</Element>
+            <Element>Sign in button</Element>
+            <Element>Error state for invalid credentials</Element>
+          </Elements>
+        </UIRequirements>
+      </SignInPage>
+    </CurrentState>
+    <FutureState>
+      <Description>
+        Proper authentication system to be implemented post-hackathon.
+        Options to consider: NextAuth, Clerk, Auth0, or custom JWT-based auth.
+      </Description>
+    </FutureState>
+  </Authentication>
+
+  <CoreFeatures>
+    <Feature name="AI Conversation Practice">
+      <Description>Voice-based language practice with AI tutor</Description>
+      <Status>TBD</Status>
+    </Feature>
+    <Feature name="Live Feedback">
+      <Description>Real-time feedback on pronunciation and grammar</Description>
+      <Status>TBD</Status>
+    </Feature>
+    <Feature name="Progress Tracking">
+      <Description>Track learning progress over time</Description>
+      <Status>TBD</Status>
+    </Feature>
+  </CoreFeatures>
+
+  <DesignSystem>
+    <Note>
+      Should maintain consistency with the marketing landing page design:
+      - Neobrutalist SaaS aesthetic
+      - Thick black borders (3-4px)
+      - Pastel background colors
+      - Epilogue font family (primary)
+      - Lexend Mega font family (badges only)
+    </Note>
+  </DesignSystem>
+
+  <BackendIntegration>
+    <Description>
+      The app will integrate with syllabal-be Python backend which includes:
+      - LiveKit for real-time audio/video
+      - LiveKit plugins for AI agents (OpenAI, Silero, Deepgram, Cartesia)
+      - Python 3.13+
+    </Description>
+  </BackendIntegration>
+
+  <Placeholder>
+    <Note>
+      This is a bare bones PRD to be expanded as the app development begins.
+      Additional sections to be added:
+      - Detailed user flows
+      - API specifications
+      - State management approach
+      - Error handling patterns
+      - Accessibility requirements
+      - Performance requirements
+      - Testing strategy
+    </Note>
+  </Placeholder>
+</ProductRequirementsDocument>
