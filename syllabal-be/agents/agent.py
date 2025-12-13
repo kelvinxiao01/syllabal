@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from livekit import agents
-from livekit.agents import AgentServer, AgentSession, Agent, cli, AutoSubscribe
+from livekit.agents import AgentServer, AgentSession, Agent, cli, AutoSubscribe, llm
 from livekit.agents.voice import room_io
 from livekit.plugins import anam, deepgram, cartesia, openai, silero, noise_cancellation
 from prompts.prompt_selector import get_prompt_and_language
@@ -94,7 +94,7 @@ class ConversationMetrics:
         low_confidence_count = sum(1 for conf in self.transcript_confidences if conf < 0.7)
         return low_confidence_count / len(self.transcript_confidences)
 
-    async def analyze_for_clarification(self, text: str, llm) -> bool:
+    async def analyze_for_clarification(self, text: str, analysis_llm) -> bool:
         """Uses LLM to detect if user is asking for clarification"""
         prompt = f"""Analyze the following user message and determine if they are asking for clarification, repetition, or indicating they didn't understand something.
 
@@ -103,10 +103,12 @@ class ConversationMetrics:
         Respond with only "yes" or "no"."""
 
         try:
-            response = await llm.chat(
-                chat_ctx=[{"role": "user", "content": prompt}],
-                temperature=0.0  # Deterministic for analysis
-            )
+            chat_ctx = llm.ChatContext()
+            chat_ctx.add_message(role="user", content=prompt)
+
+            stream = analysis_llm.chat(chat_ctx=chat_ctx)
+            response = await stream.aclose()
+
             result = response.choices[0].message.content.strip().lower()
             return result == "yes"
         except Exception as e:
@@ -124,7 +126,7 @@ class ConversationMetrics:
             text_lower = text.lower()
             return any(re.search(pattern, text_lower) for pattern in clarification_patterns)
 
-    async def analyze_for_proper_answer(self, text: str, llm) -> bool:
+    async def analyze_for_proper_answer(self, text: str, analysis_llm) -> bool:
         """Uses LLM to detect if user gave a substantive response"""
         prompt = f"""Analyze the following user message and determine if it is a substantive, meaningful response or just a filler response (like "yes", "no", "um", "okay", etc.).
 
@@ -133,10 +135,12 @@ class ConversationMetrics:
         Respond with only "yes" if it's substantive, or "no" if it's just filler."""
 
         try:
-            response = await llm.chat(
-                chat_ctx=[{"role": "user", "content": prompt}],
-                temperature=0.0  # Deterministic for analysis
-            )
+            chat_ctx = llm.ChatContext()
+            chat_ctx.add_message(role="user", content=prompt)
+
+            stream = analysis_llm.chat(chat_ctx=chat_ctx)
+            response = await stream.aclose()
+
             result = response.choices[0].message.content.strip().lower()
             return result == "yes"
         except Exception as e:
@@ -148,7 +152,7 @@ class ConversationMetrics:
                 return text_clean not in filler_words
             return True
 
-    async def analyze_for_follow_up(self, text: str, llm) -> bool:
+    async def analyze_for_follow_up(self, text: str, analysis_llm) -> bool:
         """Uses LLM to detect if user asked a follow-up question"""
         prompt = f"""Analyze the following user message and determine if it contains a question (follow-up question, inquiry, or request for information).
 
@@ -157,10 +161,12 @@ class ConversationMetrics:
         Respond with only "yes" if it's a question, or "no" if it's not."""
 
         try:
-            response = await llm.chat(
-                chat_ctx=[{"role": "user", "content": prompt}],
-                temperature=0.0  # Deterministic for analysis
-            )
+            chat_ctx = llm.ChatContext()
+            chat_ctx.add_message(role="user", content=prompt)
+
+            stream = analysis_llm.chat(chat_ctx=chat_ctx)
+            response = await stream.aclose()
+
             result = response.choices[0].message.content.strip().lower()
             return result == "yes"
         except Exception as e:
@@ -172,7 +178,7 @@ class ConversationMetrics:
             ends_with_question = "?" in text
             return has_question_word or ends_with_question
 
-    async def analyze_vocabulary_completion(self, llm) -> int:
+    async def analyze_vocabulary_completion(self, analysis_llm) -> int:
         """Uses LLM to analyze the entire transcript and count how many of the 5 target vocabulary words were successfully used"""
         # Build the complete user transcript
         full_transcript = "\n".join([t["text"] for t in self.user_transcripts])
@@ -210,10 +216,12 @@ Example responses:
 Your response (just the number):"""
 
         try:
-            response = await llm.chat(
-                chat_ctx=[{"role": "user", "content": prompt}],
-                temperature=0.0  # Deterministic for analysis
-            )
+            chat_ctx = llm.ChatContext()
+            chat_ctx.add_message(role="user", content=prompt)
+
+            stream = analysis_llm.chat(chat_ctx=chat_ctx)
+            response = await stream.aclose()
+
             result_text = response.choices[0].message.content.strip()
 
             # Extract the number from the response
@@ -233,7 +241,7 @@ Your response (just the number):"""
             logger.error(f"❌ LLM vocabulary completion analysis failed: {e}")
             return 0
 
-    async def analyze_transcript(self, llm):
+    async def analyze_transcript(self, analysis_llm):
         """Analyze the complete transcript at the end of conversation using LLM"""
         logger.info("🔍 Analyzing conversation transcript with LLM...")
 
@@ -251,17 +259,17 @@ Your response (just the number):"""
                 self.transcript_confidences.append(confidence)
 
             # Analyze conversation quality using LLM
-            if await self.analyze_for_proper_answer(text, llm):
+            if await self.analyze_for_proper_answer(text, analysis_llm):
                 self.proper_answer_count += 1
 
-            if await self.analyze_for_follow_up(text, llm):
+            if await self.analyze_for_follow_up(text, analysis_llm):
                 self.follow_up_question_count += 1
 
-            if await self.analyze_for_clarification(text, llm):
+            if await self.analyze_for_clarification(text, analysis_llm):
                 self.clarification_count += 1
 
         # Analyze vocabulary word completion across the entire transcript
-        self.vocabulary_words_completed = await self.analyze_vocabulary_completion(llm)
+        self.vocabulary_words_completed = await self.analyze_vocabulary_completion(analysis_llm)
 
         logger.info(f"✅ Analysis complete: {len(self.user_transcripts)} transcripts processed")
 
