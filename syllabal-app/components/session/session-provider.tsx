@@ -94,14 +94,10 @@ export function SessionProvider() {
     }
   }, [selectedLanguage, selectedScenario]);
 
-  // Handle disconnect - reset to language selection
+  // Handle disconnect - navigate to stats page
   const handleDisconnect = useCallback(() => {
-    setConnectionDetails(null);
-    setConnecting(false);
-    setSelectedLanguage(null);
-    setSelectedScenario(null);
-    setStep("language");
-  }, []);
+    router.push("/session/stats");
+  }, [router]);
 
   // Handle error retry
   const handleRetry = useCallback(() => {
