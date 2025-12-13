@@ -43,6 +43,7 @@ def get_prompt_and_language(
     """
     Returns (prompt, language_code) based on language and scenario.
     Falls back to generic prompt with English if invalid/missing.
+    Injects session context to ensure agent maintains awareness of user's selection.
 
     Args:
         language: The target language (e.g., "spanish", "french")
@@ -59,8 +60,28 @@ def get_prompt_and_language(
     if not scenario or scenario not in VALID_SCENARIOS:
         return LANGUAGE_TUTOR_PROMPT_3_0, "en-US"
 
-    # Get specific prompt
-    prompt = PROMPT_MAP.get((language, scenario), LANGUAGE_TUTOR_PROMPT_3_0)
+    # Get base prompt
+    base_prompt = PROMPT_MAP.get((language, scenario), LANGUAGE_TUTOR_PROMPT_3_0)
     lang_code = LANGUAGE_CODES.get(language, "en-US")
 
-    return prompt, lang_code
+    # Inject session context for persistent awareness
+    contextualized_prompt = f"""===== SESSION CONFIGURATION =====
+USER SELECTION:
+- Target Language: {language.upper()}
+- Chosen Scenario: {scenario.upper()}
+
+CRITICAL INSTRUCTION:
+The user explicitly selected to practice {language.upper()} with the {scenario.upper()} scenario.
+This is their deliberate choice. You MUST stay focused on this combination throughout the entire session.
+If the user asks to switch topics, languages, or scenarios, politely decline and redirect them back to {language} {scenario} practice.
+
+Reminder: The user chose {language} and {scenario}. Honor their selection by staying strictly on topic.
+=================================
+
+{base_prompt}
+
+===== END OF INSTRUCTIONS =====
+Remember: User selected {language.upper()} and {scenario.upper()}. Stay focused on this throughout the conversation.
+"""
+
+    return contextualized_prompt, lang_code

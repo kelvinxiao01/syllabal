@@ -319,7 +319,7 @@ async def my_agent(ctx: agents.JobContext):
     try:
         logger.info("🤖 Creating Agent with instructions...")
         agent = Agent(
-            instructions=prompt,
+            instructions=prompt,  # Contains user's language + scenario choices via context injection
             tools=[],  # No special tools - just conversation
         )
         logger.info("✅ Agent created successfully")
@@ -343,7 +343,7 @@ async def my_agent(ctx: agents.JobContext):
             vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
             stt=deepgram.STT(
                 model="nova-3",
-                language=lang_code,  # Dynamic language based on user selection
+                language="multi",  # Auto-detect all languages including en, es, fr
             ),
             llm=openai.LLM(
                 model=os.getenv("DO_MODEL_ID", "meta-llama/llama-3.3-70b-instruct"),
@@ -354,7 +354,7 @@ async def my_agent(ctx: agents.JobContext):
             tts=cartesia.TTS(
                 model="sonic-3",
                 voice="e3827ec5-697a-4b7c-9704-1a23041bbc51",
-                language=lang_code,  # Dynamic language based on user selection
+                language="en",  # English for prompt compatibility
                 speed=float(os.getenv("CARTESIA_TTS_SPEED", "1.0")),
             ),
             # Performance optimizations
@@ -471,6 +471,11 @@ async def my_agent(ctx: agents.JobContext):
         logger.info("🎉 TEST AGENT FULLY OPERATIONAL - Ready for voice conversation!")
         logger.info("💡 No avatar - audio only mode")
         logger.info("=" * 60)
+
+        # Agent greets first with context-aware greeting
+        logger.info("👋 Agent speaking first greeting...")
+        greeting = f"Hello! You've chosen to practice {language} with a {scenario} scenario. Today we'll learn 5 essential {language} {scenario} words. Are you ready to start?"
+        await session.say(greeting, allow_interruptions=True)
 
     except Exception as e:
         logger.error("=" * 60)
