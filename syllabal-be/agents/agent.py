@@ -403,6 +403,7 @@ async def my_agent(ctx: agents.JobContext):
         # Initialize metrics tracker
         metrics = ConversationMetrics()
         metrics.session_start_time = time.time()
+        metrics.current_language = language  # Set language from session attributes
         logger.info("📊 Metrics tracking initialized")
 
         logger.info("🔧 Creating AgentSession with STT, LLM, TTS...")
