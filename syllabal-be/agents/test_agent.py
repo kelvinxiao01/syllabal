@@ -2,6 +2,7 @@ import os
 import logging
 import time
 import re
+import asyncio
 from typing import Dict, List, Set
 from dataclasses import dataclass, field
 from dotenv import load_dotenv
@@ -357,28 +358,6 @@ async def my_agent(ctx: agents.JobContext):
         logger.info("⚡ Preemptive generation: enabled")
 
         # Event Handlers for Metrics Collection
-        @session.on("user_input_transcribed")
-        def on_user_transcribed(event):
-            """Capture user transcripts for vocabulary analysis and language detection"""
-            if event.is_final:
-                transcript = event.transcript
-                metrics.user_transcripts.append(transcript)
-
-                # Extract words for vocabulary analysis
-                words = re.findall(r'\b\w+\b', transcript.lower())
-                metrics.all_user_words.extend(words)
-                metrics.unique_user_words.update(words)
-
-                # Track detected language if available
-                if hasattr(event, 'language') and event.language:
-                    detected_lang = event.language
-                    metrics.detected_languages.append(detected_lang)
-                    if detected_lang != metrics.current_language:
-                        logger.info(f"🌐 Language switch detected: {metrics.current_language} → {detected_lang}")
-                        metrics.current_language = detected_lang
-
-                logger.info(f"📝 User transcript captured: {transcript}")
-
         @session.on("conversation_item_added")
         def on_conversation_item(event):
             """Collect raw conversation data - no analysis during conversation"""
@@ -449,17 +428,20 @@ async def my_agent(ctx: agents.JobContext):
                 logger.debug(f"🔊 TTS Metrics: {tts}")
 
         @session.on("close")
-        async def on_session_close(event):
+        def on_session_close(event):
             """Analyze transcript and print final metrics summary when session ends"""
-            metrics.session_end_time = time.time()
-            logger.info("🛑 Session closing, analyzing transcript and generating metrics summary...")
+            async def analyze_and_save():
+                metrics.session_end_time = time.time()
+                logger.info("🛑 Session closing, analyzing transcript and generating metrics summary...")
 
-            # Analyze the complete transcript now that conversation is finished
-            await metrics.analyze_transcript(analysis_llm)
+                # Analyze the complete transcript now that conversation is finished
+                await metrics.analyze_transcript(analysis_llm)
 
-            # Print comprehensive summary
-            metrics.print_summary()
-            metrics.save_to_supabase(supabase)
+                # Print comprehensive summary
+                metrics.print_summary()
+                metrics.save_to_supabase(supabase)
+
+            asyncio.create_task(analyze_and_save())
 
         logger.info("✅ Event handlers registered for metrics tracking")
 
