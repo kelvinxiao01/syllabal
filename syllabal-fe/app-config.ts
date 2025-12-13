@@ -29,3 +29,17 @@ export const APP_CONFIG_DEFAULTS: AppConfig = {
   accentDark: '#1fd5f9',
   startButtonText: 'Start conversation',
 };
+
+export const APP_CONFIG_TEST: AppConfig = {
+  companyName: 'Syllabal Test',
+  pageTitle: 'Syllabal Test Agent',
+  pageDescription: 'Audio-only voice agent testing (no avatar)',
+
+  supportsChatInput: false,
+  supportsVideoInput: false,
+  supportsScreenShare: false,
+
+  accent: '#10b981',
+  accentDark: '#34d399',
+  startButtonText: 'Start test conversation',
+};
