@@ -8,9 +8,10 @@ from dataclasses import dataclass, field
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from livekit import agents
-from livekit.agents import AgentServer, AgentSession, Agent, cli, AutoSubscribe, llm
+from livekit.agents import AgentServer, AgentSession, Agent, cli, AutoSubscribe, llm, inference
 from livekit.agents.voice import room_io
 from livekit.plugins import anam, deepgram, cartesia, openai, silero, noise_cancellation
+from livekit.plugins.turn_detector.multilingual import MultilingualModel
 from prompts.prompt_selector import get_prompt_and_language
 
 # Load environment variables
@@ -444,6 +445,8 @@ async def my_agent(ctx: agents.JobContext):
         logger.info(f"🎯 Vocabulary keyterms for better recognition: {vocabulary_keyterms}")
 
         session = AgentSession(
+            turn_detection=MultilingualModel(),
+            #stt=openai.STT(language="multi"),
             vad=ctx.proc.userdata["vad"],  # Voice Activity Detection (loaded in prewarm)
             stt=deepgram.STT(
                 model="nova-3",
