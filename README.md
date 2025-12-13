@@ -8,7 +8,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?logo=typescript)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Syllabal is a production-ready voice AI agent application that enables natural, real-time conversations with an AI-powered avatar. Built with LiveKit for ultra-low latency WebRTC streaming, it combines cutting-edge speech recognition, language models, and text-to-speech in a seamless conversational experience.
+Syllabal is a language app built around one simple idea: you learn fastest by actually talking. Instead of drills, card-matching, and streak-chasing, you hop into short, video-style conversations with an AI companion who looks and feels like a real person. You pick a real-life scenario (talking about family, going on a trip, or dinging out at a restaurant) and the AI listens, answers, and corrects you in the moment, with clear feedback on pronunciation, intonation, and pace. Progress is tracked in terms of minutes spoken, situations mastered, and how your speaking score improves over time, so you always know if you’re getting more conversation-ready.
+
+Syllabal is not a grammar textbook, a flashcard app, or a marketplace for live tutors. It won’t bury you in rules, XP points, or endless multiple-choice questions. Instead, it assumes you’re busy and gives you focused 10-minute sessions you can realistically stick to, mostly on speaking and listening with just enough reading to support that. Think of it as your always-available conversation partner that helps you go from "I’ve done lessons" to "I can actually say this out loud to a real person."
 
 ## Table of Contents
 
