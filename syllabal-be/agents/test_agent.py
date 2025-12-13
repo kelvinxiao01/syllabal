@@ -173,11 +173,7 @@ class ConversationMetrics:
             return has_question_word or ends_with_question
 
     async def analyze_vocabulary_completion(self, llm) -> int:
-        """Uses LLM to analyze the entire transcript and count how many target vocabulary words were successfully used"""
-        if not self.target_vocabulary_words:
-            logger.info("ℹ️ No target vocabulary words set, skipping vocabulary completion analysis")
-            return 0
-
+        """Uses LLM to analyze the entire transcript and count how many of the 5 target vocabulary words were successfully used"""
         # Build the complete user transcript
         full_transcript = "\n".join([t["text"] for t in self.user_transcripts])
 
@@ -185,27 +181,26 @@ class ConversationMetrics:
             logger.info("ℹ️ No user transcript available for vocabulary analysis")
             return 0
 
-        target_words_list = ", ".join(self.target_vocabulary_words)
-
         prompt = f"""You are analyzing a language learning conversation transcript to determine vocabulary word mastery.
-
-The student was learning these 5 target vocabulary words: {target_words_list}
 
 Here is the complete transcript of what the student said during the conversation:
 
 {full_transcript}
 
 Your task:
-1. Analyze the transcript to identify which of the 5 target vocabulary words the student successfully used in context
-2. A word counts as "successfully used" if the student:
+1. First, identify what are the 5 target vocabulary words being taught in this lesson (the teacher mentions them in the transcript)
+2. Then, analyze how many of these 5 vocabulary words the student successfully used
+3. A word counts as "successfully used" if the student:
    - Pronounced it or attempted to say it (even with minor errors)
    - Used it in a sentence or phrase
    - Repeated it after the teacher
    - Demonstrated understanding by using it appropriately
 
-3. Count how many of the 5 target words were successfully completed
+4. Count how many of the 5 target words were successfully completed by the student
 
-Respond with ONLY a number from 0 to 5, representing how many vocabulary words were successfully completed.
+IMPORTANT: Your response MUST be a number from 0 to 5 only. Never return a number greater than 5.
+
+Respond with ONLY a single number from 0 to 5, representing how many vocabulary words were successfully completed.
 
 Example responses:
 - If the student used all 5 words: 5
@@ -226,7 +221,7 @@ Your response (just the number):"""
             numbers = re.findall(r'\d+', result_text)
             if numbers:
                 count = int(numbers[0])
-                # Ensure it's within valid range
+                # Ensure it's within valid range (0-5)
                 count = max(0, min(5, count))
                 logger.info(f"📚 Vocabulary completion analysis: {count}/5 target words successfully used")
                 return count
@@ -301,13 +296,9 @@ Your response (just the number):"""
         logger.info(f"  • Follow-up questions asked: {self.follow_up_question_count}")
 
         logger.info("\n📚 VOCABULARY COMPLETION METRICS:")
-        if self.target_vocabulary_words:
-            logger.info(f"  • Target vocabulary words: {', '.join(self.target_vocabulary_words)}")
-            logger.info(f"  • Words successfully completed: {self.vocabulary_words_completed}/5")
-            completion_percentage = (self.vocabulary_words_completed / 5) * 100
-            logger.info(f"  • Completion rate: {completion_percentage:.0f}%")
-        else:
-            logger.info(f"  • No target vocabulary words set for this session")
+        logger.info(f"  • Words successfully completed: {self.vocabulary_words_completed}/5")
+        completion_percentage = (self.vocabulary_words_completed / 5) * 100
+        logger.info(f"  • Completion rate: {completion_percentage:.0f}%")
 
         logger.info("\n🌐 LANGUAGE METRICS:")
         if self.detected_languages:
@@ -338,9 +329,9 @@ Your response (just the number):"""
                 "clarification_count": self.clarification_count,
                 "proper_answer_count": self.proper_answer_count,
                 "follow_up_count": self.follow_up_question_count,
-                "target_vocabulary_words": self.target_vocabulary_words if self.target_vocabulary_words else None,
                 "vocabulary_words_completed": self.vocabulary_words_completed,
-                "vocabulary_completion_rate": (self.vocabulary_words_completed / 5) if self.target_vocabulary_words else None,
+                "vocabulary_completion_rate": (self.vocabulary_words_completed / 5) if self.vocabulary_words_completed > 0 else 0,
+                "language": self.current_language,
             }
 
             logger.info("💾 Saving metrics to Supabase...")
